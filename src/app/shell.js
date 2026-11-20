@@ -347,14 +347,28 @@ export async function mountWorkspace(root, { profile, onSignOut }) {
       emit("view:changed", id);
     } catch (error) {
       console.error("[ayaan-academia] view failed", error);
+      // "Failed to fetch dynamically imported module" almost always means the
+      // browser is holding an index.html from before the last deploy, so its
+      // chunk names no longer exist. Retrying cannot help — a reload can.
+      const staleChunk = /dynamically imported module|Importing a module script|Failed to fetch/i.test(
+        error.message ?? "",
+      );
       viewEl.innerHTML = `
         <div class="empty">
           <span class="empty__icon">${icon("AlertTriangle", { size: 22 })}</span>
           <h3 class="empty__title">This section could not load</h3>
-          <p class="empty__text">${esc(error.message ?? "Unexpected error")}</p>
-          <button class="btn" data-retry>${icon("RefreshCw", { size: 15 })}<span class="btn__label">Retry</span></button>
+          <p class="empty__text">${
+            staleChunk
+              ? "The site was updated while this tab was open. Reload to get the new version."
+              : esc(error.message ?? "Unexpected error")
+          }</p>
+          <button class="btn" data-retry>${icon("RefreshCw", { size: 15 })}<span class="btn__label">${staleChunk ? "Reload page" : "Retry"}</span></button>
         </div>`;
       viewEl.querySelector("[data-retry]")?.addEventListener("click", () => {
+        if (staleChunk) {
+          window.location.reload();
+          return;
+        }
         const retryId = current;
         current = null;
         navigate(retryId);

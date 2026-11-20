@@ -45,5 +45,33 @@
     </noscript>
 
     <script type="module" src="/src/main.js"></script>
+
+    <!--
+      Watchdog. Everything on this site is drawn by JavaScript, so if the bundle
+      never runs (a stale cached index.html after a deploy, a blocked script, no
+      network) the page would be completely white with no clue why. If the app
+      hasn't announced itself after 8 seconds, say so and offer a reload instead.
+    -->
+    <script>
+      setTimeout(function () {
+        if (window.__academiaBooted) return;
+        var root = document.getElementById("app");
+        if (!root || root.childElementCount > 0) return;
+        root.setAttribute("aria-busy", "false");
+        root.innerHTML =
+          '<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;' +
+          'justify-content:center;gap:14px;padding:32px;text-align:center;font-family:system-ui,sans-serif;color:#0e1729">' +
+          '<p style="margin:0;font-size:20px;font-weight:600">The app didn\u2019t load</p>' +
+          '<p style="margin:0;max-width:34ch;font-size:14px;line-height:1.6;color:#5b6780">' +
+          "Your browser may still be holding an older copy of this page after an update." +
+          "</p>" +
+          '<button type="button" onclick="location.reload(true)" style="margin-top:6px;padding:10px 18px;' +
+          'border:0;border-radius:12px;background:#3861e8;color:#fff;font-size:14px;font-weight:600;cursor:pointer">' +
+          "Reload" +
+          "</button>" +
+          '<p style="margin:6px 0 0;font-size:12px;color:#667086">Still blank? Press Ctrl+Shift+R (hard reload).</p>' +
+          "</div>";
+      }, 8000);
+    </script>
   </body>
 </html>

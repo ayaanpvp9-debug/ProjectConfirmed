@@ -206,6 +206,23 @@ custom domain), and every pull request gets its own preview deployment.
 * No other hosting is required: the browser talks to Supabase and the Edge Functions directly,
   and `VITE_SUPABASE_SERVICE_ROLE_KEY` must never be added to Render.
 
+### If the deployed site shows a blank page
+
+Everything is drawn by JavaScript, so a failed or stale bundle looks like a completely empty page.
+Check these in order:
+
+1. **Hard reload**: `Ctrl + Shift + R` (Windows) or `Cmd + Shift + R` (Mac). After a redeploy the
+   browser can still hold the old `index.html`, which points at JavaScript files that no longer exist.
+   That is the most common cause — and the page now says so itself after 8 seconds instead of staying
+   white.
+2. **Check the deploy actually finished**: Render → your service → **Events**. A failed build leaves
+   the previous version (or nothing) live.
+3. **Confirm which build you are looking at**: open DevTools → Console → type `__academiaBuild`.
+   It shows the commit the page was built from, so you can tell stale from new.
+4. **Render settings for a service created by hand** (i.e. not from `render.yaml`):
+   Build Command `npm ci && npm run build`, Publish Directory `dist`, SPA rewrite `/* → /index.html`,
+   and `Cache-Control: public, max-age=0, must-revalidate` on `index.html`.
+
 ## 7. Demo account
 
 A seeded student is available for evaluation:

@@ -18,9 +18,72 @@ import { mountWorkspace } from "./app/shell.js";
 import { gsap, prefersReduced, ambientBackground, applyMotionDataset } from "./lib/motion.js";
 import { toast } from "./ui/toast.js";
 import { setProfile, setSession } from "./lib/store.js";
+import { brandMark } from "./ui/brand.js";
+import { esc } from "./lib/dom.js";
+import { APP } from "./lib/config.js";
 
 const app = document.getElementById("app");
 if (app) app.setAttribute("aria-busy", "true");
+
+/**
+ * Tells the inline watchdog in index.html that the bundle really started.
+ * If it is still missing after a few seconds, the module never ran at all.
+ */
+window.__academiaBooted = true;
+try {
+  window.__academiaBuild = __BUILD_ID__;
+} catch {
+  window.__academiaBuild = "dev";
+}
+
+/**
+ * The first screen needs a network round-trip for the session, so the page is
+ * never left empty while that happens — a splash is painted immediately and the
+ * landing page replaces it when it is ready.
+ */
+function renderSplash() {
+  if (!app) return;
+  app.innerHTML = `
+    <div class="boot-splash" role="status" aria-live="polite">
+      ${brandMark(52, { animated: true })}
+      <p class="boot-splash__title">${esc(APP.name)}</p>
+      <p class="boot-splash__hint">Loading your workspace…</p>
+      <span class="boot-splash__bar skeleton" aria-hidden="true"></span>
+    </div>`;
+}
+
+/** Resolves to `null` instead of hanging when the network stalls. */
+function withTimeout(promise, ms) {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), ms);
+    Promise.resolve(promise)
+      .then((value) => {
+        clearTimeout(timer);
+        resolve(value);
+      })
+      .catch(() => {
+        clearTimeout(timer);
+        resolve(null);
+      });
+  });
+}
+
+/** Last resort: explain the problem on the page instead of showing nothing. */
+function showBootFailure(error) {
+  if (!app) return;
+  const message = error?.message ? String(error.message) : String(error ?? "Unknown error");
+  app.setAttribute("aria-busy", "false");
+  app.innerHTML = `
+    <div class="boot-failure" role="alert">
+      <p class="boot-failure__title">${esc(APP.name)} couldn’t start</p>
+      <p class="boot-failure__text">
+        Something interrupted the page while it was loading. Check your connection, then reload.
+      </p>
+      <pre class="boot-failure__detail">${esc(message)}</pre>
+      <button class="btn btn--primary" type="button" id="boot-reload">Reload</button>
+    </div>`;
+  app.querySelector("#boot-reload")?.addEventListener("click", () => window.location.reload());
+}
 
 /** Shared SVG gradients referenced by rings, charts and the brand mark. */
 function injectSvgDefs() {
@@ -65,18 +128,13 @@ async function showLanding() {
   landingHandle = null;
 
   app.setAttribute("aria-busy", "false");
-  app.innerHTML = "";
+  renderSplash();
   window.scrollTo(0, 0);
 
-  let signedIn = false;
-  try {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
-    signedIn = Boolean(session?.user);
-  } catch (error) {
-    console.warn("[ayaan-academia] session check failed", error);
-  }
+  // A stalled session check must not block the page: after 4 s we assume
+  // "signed out" and show the landing page, which works without an account.
+  const result = await withTimeout(supabase.auth.getSession(), 4000);
+  const signedIn = Boolean(result?.data?.session?.user);
 
   landingHandle = renderLanding(app, {
     signedIn,
@@ -91,13 +149,8 @@ async function showLanding() {
  * lands straight in the workspace; everyone else gets the auth screen.
  */
 async function handleGetStarted() {
-  let session = null;
-  try {
-    const { data } = await supabase.auth.getSession();
-    session = data?.session ?? null;
-  } catch (error) {
-    console.warn("[ayaan-academia] session check failed", error);
-  }
+  const result = await withTimeout(supabase.auth.getSession(), 6000);
+  const session = result?.data?.session ?? null;
 
   if (session?.user) {
     try {
@@ -180,6 +233,7 @@ async function startApp(user) {
 }
 
 async function boot() {
+  renderSplash();
   injectSvgDefs();
   applyMotionDataset();
   ambientBackground();
@@ -190,7 +244,12 @@ async function boot() {
     await showLanding();
   } catch (error) {
     console.error("[ayaan-academia] boot failed", error);
-    await showAuth();
+    try {
+      await showAuth();
+    } catch (authError) {
+      console.error("[ayaan-academia] auth screen failed", authError);
+      showBootFailure(authError ?? error);
+    }
   }
 
   app.removeAttribute("aria-busy");
@@ -204,12 +263,15 @@ supabase.auth.onAuthStateChange((event) => {
   }
 });
 
-window.addEventListener("error", (event) => {
-  console.error("[ayaan-academia] uncaught", event.error ?? event.message);
-});
+function reportFailure(error) {
+  console.error("[ayaan-academia]", error);
+  // Only take over the screen if nothing has been painted — a failed background
+  // request must never wipe a working page.
+  if (app && app.childElementCount === 0) showBootFailure(error);
+}
 
-window.addEventListener("unhandledrejection", (event) => {
-  console.error("[ayaan-academia] unhandled rejection", event.reason);
-});
+window.addEventListener("error", (event) => reportFailure(event.error ?? event.message));
+
+window.addEventListener("unhandledrejection", (event) => reportFailure(event.reason));
 
 boot();
