@@ -377,6 +377,14 @@ notebook studio → carousel → how it works → reasons → closing band → f
 - Every feature row is `featureRow()`; the mini product surface beside it comes from
   `featureSurface(id)` (question palette, homework list, week strip, score ring, notebook page).
 
+**Hero details**
+- `heroSketches()` renders ten hand-drawn margin doodles (pencil, pen, notebook, laptop, ruler,
+  eraser, paperclip, calculator, book, sparkle) as single-stroke SVG line art behind the copy; each
+  drifts on its own GSAP loop and the layer is `aria-hidden` and hidden below 1200 px, where the
+  headline fills the column.
+- `setupAccentCycle()` changes the typeface of the gradient line every 3.4 s (serif italic → display →
+  mono → light grotesque), crossfading through zero opacity so the re-centring is never a jump.
+
 **Interactive parts** — all of them really do something:
 - `setupTour()` — accessible tabs (click, ArrowLeft/Right, Home/End) that swap three panels with a
   staggered GSAP entrance.

@@ -179,6 +179,45 @@
   margin-bottom: 0.9rem;
 }
 
+/* The copy column is the anchor for the margin doodles. */
+.hero__copy {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+}
+
+.hero__copy > :not(.hero__sketches) {
+  position: relative;
+  z-index: 1;
+}
+
+.hero__sketches {
+  position: absolute;
+  inset: -2.6rem -1.5rem;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.sketch {
+  position: absolute;
+  display: block;
+  width: 40px;
+  height: 40px;
+  color: rgba(14, 23, 41, 0.3);
+}
+
+.sketch svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(var(--sketch-rot, 0deg));
+}
+
+.sketch--blue {
+  color: rgba(56, 97, 232, 0.34);
+}
+
 .hero__title {
   max-width: 19ch;
   margin: 0;
@@ -219,6 +258,30 @@
   .hero__accent {
     -webkit-text-fill-color: transparent;
   }
+}
+
+/* The accent line cycles typefaces; each face is a different voice, not a
+   different gradient — the clipped gradient travels with it. */
+.hero__accent[data-face="display"] {
+  font-family: var(--font-display);
+  font-style: normal;
+  font-weight: 600;
+  letter-spacing: -0.055em;
+}
+
+.hero__accent[data-face="mono"] {
+  font-family: var(--font-mono);
+  font-style: normal;
+  font-weight: 500;
+  font-size: 0.76em;
+  letter-spacing: -0.055em;
+}
+
+.hero__accent[data-face="light"] {
+  font-family: var(--font-body);
+  font-style: normal;
+  font-weight: 300;
+  letter-spacing: -0.04em;
 }
 
 @keyframes accent-drift {
@@ -2791,6 +2854,14 @@
   .hero-float--test {
     right: -10px;
     top: 44px;
+  }
+}
+
+@media (max-width: 1200px) {
+  /* Below this width the headline spans nearly the whole column, so the doodles
+     would sit on top of the type; the page keeps its words instead. */
+  .hero__sketches {
+    display: none;
   }
 }
 

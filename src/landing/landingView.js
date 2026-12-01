@@ -253,6 +253,80 @@ const railRow = (name, label, active = false) => `
     ${icon(name, { size: 13 })}<em>${esc(label)}</em>
   </span>`;
 
+/**
+ * Hand-drawn margin doodles. Every glyph is a single-stroke line drawing in a
+ * 48×48 box: no fills, rounded caps, so it reads as pencil on paper rather than
+ * as an icon set. They sit behind the hero copy and drift very slowly.
+ */
+const SKETCH_ART = {
+  pencil: `
+    <path d="M11 37 33 15l5 5L16 42l-6 1z"/>
+    <path d="M33 15l3-3a4.2 4.2 0 0 1 6 6l-3 3"/>
+    <path d="M16 32l6 6"/>
+    <path d="M11 37l1 6 6-1"/>`,
+  pen: `
+    <path d="M14 34 34 14l8 8-20 20-9 1z"/>
+    <path d="M34 14l4-4 8 8-4 4"/>
+    <path d="M25 23l8 8"/>`,
+  notebook: `
+    <rect x="14" y="8" width="24" height="32" rx="2.5"/>
+    <path d="M20 8v32"/>
+    <path d="M8 14h6M8 20h6M8 26h6M8 32h6"/>
+    <path d="M26 18h8M26 24h8M26 30h8"/>`,
+  laptop: `
+    <rect x="11" y="12" width="26" height="18" rx="2"/>
+    <path d="M7 33h34l-2.5 4H9.5z"/>
+    <path d="M20 37h8"/>`,
+  ruler: `
+    <g transform="rotate(-14 24 24)">
+      <rect x="7" y="19" width="34" height="10" rx="1.6"/>
+      <path d="M13 19v4M18 19v5M23 19v4M28 19v5M33 19v4"/>
+    </g>`,
+  eraser: `
+    <g transform="rotate(-16 24 24)">
+      <rect x="12" y="20" width="26" height="12" rx="3"/>
+      <path d="M21 20v12"/>
+    </g>`,
+  paperclip: `
+    <path d="M30 13v18a6 6 0 0 1-12 0V17a4 4 0 0 1 8 0v16a2 2 0 0 1-4 0V19"/>`,
+  calculator: `
+    <rect x="12" y="7" width="24" height="34" rx="3"/>
+    <rect x="16" y="11" width="16" height="6" rx="1.4"/>
+    <circle cx="18" cy="23" r="1"/><circle cx="24" cy="23" r="1"/><circle cx="30" cy="23" r="1"/>
+    <circle cx="18" cy="29" r="1"/><circle cx="24" cy="29" r="1"/><circle cx="30" cy="29" r="1"/>
+    <circle cx="18" cy="35" r="1"/><circle cx="24" cy="35" r="1"/><circle cx="30" cy="35" r="1"/>`,
+  book: `
+    <path d="M24 14c-4-3-9-4-14-3v22c5-1 10 0 14 3 4-3 9-4 14-3V11c-5-1-10 0-14 3z"/>
+    <path d="M24 14v22"/>`,
+  sparkle: `
+    <path d="M24 10v9M24 29v9M10 24h9M29 24h9M15 15l5 5M33 33l-5-5M33 15l-5 5M15 33l5-5"/>`,
+};
+
+const SKETCHES = [
+  { id: "pencil", side: "left", at: "0.5%", top: "16%", size: 46, rot: -16 },
+  { id: "book", side: "left", at: "22%", top: "-3%", size: 30, rot: -7, blue: true },
+  { id: "paperclip", side: "left", at: "8%", top: "5%", size: 30, rot: 9, blue: true },
+  { id: "notebook", side: "left", at: "4%", top: "54%", size: 44, rot: -8 },
+  { id: "eraser", side: "left", at: "14%", top: "84%", size: 30, rot: 12, blue: true },
+  { id: "laptop", side: "right", at: "2%", top: "8%", size: 48, rot: 6 },
+  { id: "sparkle", side: "right", at: "22%", top: "-4%", size: 26, rot: 0, blue: true },
+  { id: "pen", side: "right", at: "12%", top: "40%", size: 38, rot: 15, blue: true },
+  { id: "ruler", side: "right", at: "3%", top: "62%", size: 42, rot: -10 },
+  { id: "calculator", side: "right", at: "15%", top: "86%", size: 34, rot: 8 },
+];
+
+const heroSketches = () => `
+  <span class="hero__sketches" aria-hidden="true">
+    ${SKETCHES.map(
+      (sketch) => `
+      <span class="sketch ${sketch.blue ? "sketch--blue" : ""}" data-sketch
+            style="${sketch.side}:${sketch.at};top:${sketch.top};width:${sketch.size}px;height:${sketch.size}px;--sketch-rot:${sketch.rot}deg">
+        <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.6"
+             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SKETCH_ART[sketch.id]}</svg>
+      </span>`,
+    ).join("")}
+  </span>`;
+
 /** The hero product shot: a working-looking dashboard, built in markup. */
 const dashboardMock = () => `
   <div class="mock" data-mock data-tilt>
@@ -596,6 +670,52 @@ function setupCarousel(carousel) {
   };
 }
 
+/**
+ * The accent line changes typeface every few seconds: the serif italic it starts
+ * in, then the display face, the mono and a light grotesque. It crossfades
+ * through 0 opacity for the swap so the re-centring is never seen as a jump.
+ */
+function setupAccentCycle(page) {
+  const target = page.querySelector("[data-hero-accent]");
+  if (!target) return () => {};
+
+  const faces = ["serif", "display", "mono", "light"];
+  let index = 0;
+  let ticker = 0;
+  let starter = 0;
+  let tween = null;
+  let alive = true;
+
+  const swap = () => {
+    if (!alive) return;
+    index = (index + 1) % faces.length;
+    tween?.kill();
+    tween = gsap.to(target, {
+      opacity: 0,
+      duration: 0.28,
+      ease: "power2.in",
+      onComplete: () => {
+        if (!alive) return;
+        target.dataset.face = faces[index];
+        tween = gsap.to(target, { opacity: 1, duration: 0.55, ease: "power2.out" });
+      },
+    });
+  };
+
+  // Let the hero intro finish before the first swap.
+  starter = window.setTimeout(() => {
+    ticker = window.setInterval(swap, 3400);
+  }, 2600);
+
+  return () => {
+    alive = false;
+    window.clearTimeout(starter);
+    window.clearInterval(ticker);
+    tween?.kill();
+    gsap.set(target, { opacity: 1 });
+  };
+}
+
 /** Product tour: three tabs, each with a control that actually does something. */
 function setupTour(page) {
   const tabs = Array.from(page.querySelectorAll("[data-tour-tab]"));
@@ -860,6 +980,8 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
 
       <main id="top">
         <section class="hero landing-shell" aria-labelledby="hero-title">
+          <div class="hero__copy">
+          ${heroSketches()}
           <span class="eyebrow hero__eyebrow" data-hero-fade>For school students · Class 1–12</span>
           <h1 class="hero__title" id="hero-title">
             <span class="hero__line"><span data-hero-line>Your whole school year,</span></span>
@@ -885,6 +1007,7 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
             <li>${icon("Smartphone", { size: 13 })}<span>Phone · tablet · laptop</span></li>
             <li>${icon("Cloud", { size: 13 })}<span>Autosaved to your account</span></li>
           </ul>
+          </div>
 
           <div class="hero__stage" data-hero-stage>
             <span class="hero__glow" aria-hidden="true" data-parallax></span>
@@ -1429,7 +1552,13 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
   });
 
   /* --------------------------------------------------------- interactive */
-  cleanups.push(setupTour(page), setupQuiz(page), setupPlanner(page), setupStudio(page));
+  cleanups.push(
+    setupTour(page),
+    setupQuiz(page),
+    setupPlanner(page),
+    setupStudio(page),
+    setupAccentCycle(page),
+  );
 
   /* ----------------------------------------------------------- animation */
   const reduced = prefersReduced();
@@ -1482,7 +1611,28 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
       { opacity: 1, y: 0, scale: 1, duration: 0.8, stagger: 0.14, ease: "back.out(1.5)" },
       1.05,
     );
+    tl.fromTo(
+      "[data-sketch]",
+      { opacity: 0, scale: 0.72, y: 16 },
+      { opacity: 1, scale: 1, y: 0, duration: 0.9, stagger: 0.06, ease: "back.out(1.7)" },
+      0.5,
+    );
     tl.fromTo(".hero__caption", { opacity: 0 }, { opacity: 1, duration: 0.6 }, 1.5);
+
+    // The doodles breathe at their own pace, out of step with each other.
+    page.querySelectorAll("[data-sketch]").forEach((sketch, index) => {
+      tweens.push(
+        gsap.to(sketch, {
+          y: index % 2 ? 10 : -10,
+          rotate: index % 2 ? 4 : -4,
+          duration: 5 + (index % 4),
+          repeat: -1,
+          yoyo: true,
+          ease: "sine.inOut",
+          delay: 1.6 + index * 0.18,
+        }),
+      );
+    });
 
     // Small idle life: the two floating cards breathe against the dashboard.
     tweens.push(
@@ -1491,7 +1641,9 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
     );
   } else {
     gsap.set(
-      page.querySelectorAll("[data-nav], [data-hero-fade], .mock, [data-hero-float], .hero__caption, [data-hero-accent]"),
+      page.querySelectorAll(
+        "[data-nav], [data-hero-fade], .mock, [data-hero-float], .hero__caption, [data-hero-accent], [data-sketch]",
+      ),
       { opacity: 1, y: 0, yPercent: 0, scale: 1, rotateX: 0 },
     );
   }
