@@ -2389,15 +2389,3 @@
 }
 
 /* ------------------------------------------------ reduced-motion guardrails */
-@media (prefers-reduced-motion: reduce) {
-  .kpi,
-  .kpi__value,
-  .panel {
-    transition: none;
-  }
-
-  .kpi:hover,
-  .kpi:hover .kpi__value {
-    transform: none;
-  }
-}

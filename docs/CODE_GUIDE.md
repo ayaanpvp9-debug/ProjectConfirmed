@@ -57,7 +57,7 @@ That's the whole project in six sentences. Everything below is detail.
 │    lib/store.js      tiny observable state + event bus                                           │
 │    lib/dom.js        escaping, date formatting, localStorage helpers                             │
 │    lib/icons.js      Lucide icons → inline SVG strings                                           │
-│    lib/motion.js     every GSAP animation, with reduced-motion everywhere                        │
+│    lib/motion.js     every GSAP animation, always full motion                                   │
 │    ui/brand.js       logo + wordmark                                                             │
 │    ui/toast.js       toast notifications                                                         │
 │    ui/modal.js       modal + confirm dialogs                                                     │
@@ -100,7 +100,7 @@ This is the best way to explain the project: follow one click at a time.
 
 | # | What the student does | Code that runs | What happens |
 | --- | --- | --- | --- |
-| 1 | Opens the site | `index.html` → `src/main.js` → `boot()` | SVG gradient defs injected, motion preference applied, background orbs start moving |
+| 1 | Opens the site | `index.html` → `src/main.js` → `boot()` | SVG gradient defs injected, motion dataset applied, background orbs start moving |
 | 2 | Landing page appears | `main.js: showLanding()` → `renderLanding()` | `supabase.auth.getSession()` decides whether the nav says "Sign in" or "signed in"; the page renders with GSAP reveals |
 | 3 | Clicks **Get Started** | `main.js: handleGetStarted()` | If a session exists → straight to the workspace. Otherwise → auth screen |
 | 4 | Switches to **Create account** | `authView.js: setMode("register")` | The tabs animate, the register form slides in |
@@ -298,12 +298,13 @@ long-lived screens (`workspaceHandle`, `landingHandle`). The handle from `mountW
 - `attrsToString` / `renderNode` convert the icon's `[tag, attrs, children]` array into markup.
 
 #### `motion.js` — *one place for all animation*
-Every animation in the app routes through here, which is what makes the **reduced-motion** switch
-work globally.
+Every animation in the app routes through here, so the motion language stays consistent and every
+timing/easing can be changed in one file.
 
-- `prefersReduced()` — true if the OS says reduce-motion *or* the student toggled it in Settings
-  (`store.get("motion")`). `setMotionPreference()` and `applyMotionDataset()` write
-  `html[data-motion="reduced|full"]`, which the CSS also honours.
+- `prefersReduced()` — always returns `false`: motion is full, with no Settings switch and no
+  OS-level downgrade. It is kept as the single hook every animation asks first, so an opt-out could
+  be reintroduced later without touching anything else. `applyMotionDataset()` writes
+  `html[data-motion="full"]`.
 - `splitChars()` / `revealChars()` — splits a headline into word/char spans for the landing hero
   reveal (words are kept intact so lines never break mid-word).
 - `revealLines()`, `countTo()` (animated numbers), `animateBar()` (progress bar + counting label).
@@ -502,8 +503,7 @@ That contract is what lets the router swap screens without leaks.
 - `panel({ title, iconName, hint, body, flush })` — the standard card shell.
 - `emptyState({ iconName, title, text, action })` — the "nothing here yet" block.
 - `loadingBlock(rows)` — skeleton placeholders.
-- `themeCharts()` — sets Chart.js global defaults once (font, colour, tooltip style, animation
-  respecting reduced motion).
+- `themeCharts()` — sets Chart.js global defaults once (font, colour, tooltip style, animation).
 - `makeChart(canvas, config, registry)` / `destroyCharts(registry)` — create a chart and always
   destroy it on cleanup (**Chart.js keeps its own canvas context; forgetting this leaks memory**).
 - `gridScale` — the shared axis styling (no vertical gridlines, no border, padded ticks).
@@ -567,7 +567,7 @@ State: `tasks` (array), `filter`, `sort`, `query`.
 - `renderBooks()` — cover-styled cards using `book_code`, subject, language; **Open** and
   **Download** buttons link to the official `ncert.nic.in` URLs (opened with
   `target="_blank" rel="noopener noreferrer"`).
-- A pointer-move tilt effect on the cards (skipped for reduced motion).
+- A pointer-move tilt effect on the cards (fine pointers only).
 - No writes at all — this view is read-only.
 
 #### `mocks.js` — the exam engine (the most complex view)
@@ -623,7 +623,8 @@ Four panels: **Student profile**, **Security**, **Preferences**, **About**.
   violation) by naming the offending field. Updates the store so the sidebar changes instantly.
 - **Security** — new password + confirm with a live strength meter; saves via
   `supabase.auth.updateUser({ password })`.
-- **Preferences** — the reduced-motion switch (`setMotionPreference`).
+- **Preferences** — demonstration data and workspace reset live here (motion is always full, so
+  there is no animation switch).
 - **Data** — *Load demonstration data* inserts a handful of `[Demo]`-prefixed homework rows and
   sessions (clearly marked, easy to delete); *Reset workspace* deletes this student's homework and
   sessions after a confirmation.
@@ -669,10 +670,10 @@ wrappers, heatmap, tables, empty states, profile hero.
 #### `landing.css` — the public page (≈1400 lines)
 Nav, hero (title/copy/art/float chips), carousel (frame, slide transitions, scrim, caption, arrows,
 dots), why/audience/features/steps/start-band/footer, the photo strip, and the responsive rules
-(3-up → 2-up → 1-up) plus reduced-motion overrides.
+(3-up → 2-up → 1-up).
 
-**Motion classes** used by GSAP: `.word` / `.char` spans from `splitChars`, `html[data-motion]`
-rules, and `[data-reveal]` targets.
+**Motion classes** used by GSAP: `.word` / `.char` spans from `splitChars`, `html[data-motion="full"]`,
+and `[data-reveal]` targets.
 
 ---
 
@@ -805,8 +806,7 @@ attempt by editing the payload.
   `--rose #c22f72`, `--amber #b45309`. Accents were darkened deliberately so coloured text passes
   contrast on white.
 - **Type:** Sora (display), Inter (body), JetBrains Mono (labels, numbers, counters).
-- **Motion:** everything in `lib/motion.js`, all behind `prefersReduced()`; the Settings switch
-  writes a `data-motion` attribute that CSS also honours.
+- **Motion:** everything in `lib/motion.js`, always full; `html[data-motion="full"]` records it.
 - **Charts:** Chart.js with a shared theme (`_shared.js`), colours from `CHART_COLORS`.
 
 ---
@@ -911,7 +911,7 @@ buttons (`aria-busy`), and toasts that say what failed — never a silent no-op.
 **18. Accessibility?**
 Semantic landmarks, `aria-current` on nav, `aria-pressed`/`aria-selected` on toggles and tabs, focus
 traps and focus restore in dialogs, `aria-live` toast region, visible focus rings, alt text on every
-image, and a reduced-motion mode honoured by both JS and CSS.
+image. Motion is always full — there is no reduced-motion mode to honour.
 
 **19. What's the biggest technical challenge?**
 The mock-test engine: one timer, per-question persistence, resume-after-refresh, auto-submit on

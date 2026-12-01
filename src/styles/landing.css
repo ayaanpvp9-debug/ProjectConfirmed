@@ -1176,24 +1176,6 @@
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .moment__media img {
-    transition: none;
-  }
-
-  .moment:hover .moment__media img {
-    transform: none;
-  }
-}
-
-html[data-motion="reduced"] .moment__media img {
-  transition: none;
-}
-
-html[data-motion="reduced"] .moment:hover .moment__media img {
-  transform: none;
-}
-
 /* ------------------------------------------------------------ responsive */
 @media (max-width: 1080px) {
   .hero {
@@ -1380,27 +1362,11 @@ html[data-motion="reduced"] .moment:hover .moment__media img {
   }
 }
 
-/* --------------------------------------------------- carousel reduced motion */
-@media (prefers-reduced-motion: reduce) {
-  .carousel__slide,
-  .carousel__media img {
-    transition: none !important;
-    transform: none !important;
-  }
-}
-
-html[data-motion="reduced"] .carousel__slide,
-html[data-motion="reduced"] .carousel__media img {
-  transition: none !important;
-  transform: none !important;
-}
-
-
 /* ==========================================================================
    EXPERIENCE LAYER
    Motion chrome, pointer-reactive surfaces and the per-section entrances.
-   Every effect here is transform/opacity only and is switched off by the
-   [data-motion="reduced"] rules at the bottom of this file.
+   Every effect here is transform or opacity only, so it stays on the
+   compositor. Motion is always full — there is no reduced-motion variant.
    ========================================================================== */
 
 /* ------------------------------------------------------ scroll + pointer */
@@ -1694,35 +1660,6 @@ html[data-motion="reduced"] .carousel__media img {
 }
 
 /* ------------------------------------------------- reduced-motion overrides */
-html[data-motion="reduced"] .cursor-glow,
-html[data-motion="reduced"] .scroll-progress {
-  display: none;
-}
-
-html[data-motion="reduced"] .feature-card::before,
-html[data-motion="reduced"] .hero-card::after {
-  display: none;
-}
-
-html[data-motion="reduced"] .start-band::before,
-html[data-motion="reduced"] .start-band__glow,
-html[data-motion="reduced"] .hero-card__foot span[data-state="live"] {
-  animation: none;
-}
-
-html[data-motion="reduced"] .moment,
-html[data-motion="reduced"] .step,
-html[data-motion="reduced"] .why__points li {
-  transition: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .start-band::before,
-  .start-band__glow,
-  .scroll-progress__fill {
-    animation: none;
-  }
-}
 
 @media (max-width: 860px) {
   .why__rail {

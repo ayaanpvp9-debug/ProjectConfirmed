@@ -50,10 +50,11 @@ grading — runs in three small server functions.
   initials, and a stable colour per subject via a small hash.
 - **`icons.js`** — imports only the ~90 Lucide icons the app actually uses and renders them as inline
   SVG strings. Importing the whole set would add ~600 kB to the bundle.
-- **`motion.js`** — every GSAP animation lives here, which is what makes the **reduced-motion** switch
-  work globally: each helper checks the preference and, if it's on, jumps straight to the final state
-  instead of animating. Also the page-transition helpers, count-up numbers, and the FLIP animation that
-  makes filtering/sorting slide cards instead of blinking them.
+- **`motion.js`** — every GSAP animation lives here, so the motion language stays consistent and all
+  timings can be changed in one file. Motion is always full (no reduce switch, no OS downgrade), but
+  every helper still asks `prefersReduced()` first, which is the single hook an opt-out would use.
+  Also the page-transition helpers, count-up numbers, scroll progress, tilt/parallax, and the FLIP
+  animation that makes filtering/sorting slide cards instead of blinking them.
 
 ---
 
@@ -112,7 +113,7 @@ returns a cleanup function. That contract is what lets the router swap screens s
 - **`performance.js`** — analytics from real records only: average/best score, homework rate, study
   minutes, score trend, per-subject averages, an 8-week homework trend and a 70-day activity heatmap.
 - **`settings.js`** — profile editing (with duplicate handling), password change with strength meter,
-  the reduced-motion switch, demo-data loading, workspace reset, sign out, and an About panel.
+  demo-data loading, workspace reset, sign out, and an About panel.
 
 ---
 

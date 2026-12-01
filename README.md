@@ -21,7 +21,7 @@ scores, no fake statistics and no placeholder buttons.
 | **NCERT Library** | Organised **class-wise (Class 1 – 12)**, with a subject filter, cover-styled cards and official `ncert.nic.in` *Open* / *Download* links. Only verified URLs are stored. |
 | **Mock Tests** | Exactly five subjects (DB-driven). Subject → test list → instructions → timed exam with palette navigation, mark-for-review, live server-side answer saving (refresh-safe), submit confirmation, server-side auto-grading and a solution review. |
 | **Performance** | Score trend, subject averages, homework momentum, a 10-week activity heatmap and full attempt history — each chart animated once, from real records. |
-| **Settings** | Profile editing (display name, class, username, phone), password change with strength meter, reduced-motion switch, demonstration-data loader, workspace reset and sign out. |
+| **Settings** | Profile editing (display name, class, username, phone), password change with strength meter, demonstration-data loader, workspace reset and sign out. |
 
 ### Interface details
 
@@ -29,7 +29,8 @@ scores, no fake statistics and no placeholder buttons.
 * Collapsible sidebar with icon-only mode, unread notifications popover and account menu.
 * Hash-based routing (`#/overview`, `#/homework`, …) with animated view transitions — **no full page reloads**.
 * Keyboard: `Alt+1…7` switches views, `1–4` selects an option in an exam, `←/→` moves between questions, `M` marks for review.
-* Responsive from desktop to 480 px; respects `prefers-reduced-motion` and persists the in-app choice.
+* Responsive from desktop to 480 px; motion is always full — there is no reduced-motion switch and no
+  OS-level downgrade.
 * GSAP core, ScrollTrigger, Flip and TextPlugin are used with distinct motion per section (no single fade-in everywhere).
 
 ---
@@ -296,9 +297,10 @@ asks to create something.
 
 ### Motion system
 
-Every animation goes through `src/lib/motion.js`, so the reduced-motion switch (system setting,
-or Settings → Reduce motion) turns all of it off in one place. Each screen has its own entrance
-language rather than one repeatable fade:
+Every animation goes through `src/lib/motion.js`, so timings and easings can be changed in one
+place. Motion is always full: there is no reduced-motion switch in Settings and the operating
+system preference is not consulted. Each screen has its own entrance language rather than one
+repeatable fade:
 
 | Surface | Motion |
 | --- | --- |
@@ -314,12 +316,11 @@ pointer-fine breakpoint, and no animation blocks navigation.
 
 ### Accessibility
 
-
 * Three typefaces (Sora display, Inter UI, JetBrains Mono numerals), deep-navy atmosphere with
   aurora gradients, a fine grid, noise and a vignette — **no particles or 3D**.
 * Motion is purposeful: character reveals, FLIP re-ordering, counters, ring drawing, staggered
-  chart entry, magnetic buttons. `prefers-reduced-motion` (or the Settings switch) collapses
-  durations and disables scroll effects.
+  chart entry, magnetic buttons. It is always full — no Settings switch, no OS-level downgrade —
+  and only compositor-friendly properties are animated.
 * Focus-visible rings, `aria-pressed` on toggles, `role="dialog"` + `aria-modal` for the exam and
   modals, live regions for toasts, and full keyboard operation of the mock test.
 * Layout breakpoints at 1180 / 900 / 700 / 480 px; the sidebar becomes a drawer and the exam

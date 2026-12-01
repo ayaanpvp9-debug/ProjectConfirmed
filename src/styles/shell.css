@@ -156,21 +156,6 @@
   transform: scale(1.06);
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .nav-item,
-  .nav-item svg,
-  .nav-item__count {
-    transition: none;
-  }
-
-  .nav-item:hover,
-  .nav-item:active,
-  .nav-item:hover svg,
-  .nav-item:hover .nav-item__count {
-    transform: none;
-  }
-}
-
 .nav-item[aria-current="page"] {
   color: var(--text);
 }

@@ -10,7 +10,6 @@ import { confirmDialog } from "../ui/modal.js";
 import {
   gsap,
   prefersReduced,
-  setMotionPreference,
   scrollReveal,
   killScrollTriggers,
   magnetic,
@@ -165,14 +164,6 @@ export async function render(root, ctx) {
             <h3 class="panel__title">${icon("Sparkles", { size: 15 })}Preferences</h3>
           </header>
           <div class="panel__body">
-            <div class="setting-row">
-              <div class="setting-row__text">
-                <strong>Reduced motion</strong>
-                <span>Calm transitions, no large movement.</span>
-              </div>
-              <button class="switch" role="switch" aria-checked="${prefersReduced()}" data-motion-switch
-                      aria-label="Toggle reduced motion"></button>
-            </div>
             <div class="setting-row">
               <div class="setting-row__text">
                 <strong>Demonstration workspace</strong>
@@ -347,19 +338,6 @@ export async function render(root, ctx) {
     passwordForm.reset();
     strength.dataset.level = "0";
     showToast({ type: "success", title: "Password updated", message: "Use it the next time you sign in." });
-  });
-
-  /* --------------------------------------------------------- preferences */
-  const motionSwitch = root.querySelector("[data-motion-switch]");
-  motionSwitch.addEventListener("click", () => {
-    const reduced = motionSwitch.getAttribute("aria-checked") !== "true";
-    motionSwitch.setAttribute("aria-checked", String(reduced));
-    setMotionPreference(reduced ? "reduce" : "full");
-    showToast({
-      type: "info",
-      title: reduced ? "Reduced motion on" : "Full motion on",
-      message: "The preference applies as you navigate.",
-    });
   });
 
   root.querySelector("[data-demo]").addEventListener("click", async () => {

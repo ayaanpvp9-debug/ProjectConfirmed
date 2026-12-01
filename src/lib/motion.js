@@ -1,33 +1,27 @@
 /**
  * Ayaan Academia motion engine.
- * Every animated moment in the app routes through here so that the
- * "reduce motion" preference can switch everything off in one place.
+ * Every animated moment in the app routes through here, which keeps the motion
+ * language consistent and gives one place to change the timings.
  */
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { Flip } from "gsap/Flip";
 import { TextPlugin } from "gsap/TextPlugin";
-import { store } from "./dom.js";
-
 gsap.registerPlugin(ScrollTrigger, Flip, TextPlugin);
 
-const systemReduced = window.matchMedia("(prefers-reduced-motion: reduce)");
-let userPreference = store.get("motion", null); // "reduce" | "full" | null
-
+/**
+ * Motion is always full: the app no longer offers a "reduce motion" switch and
+ * does not downgrade itself based on the operating-system preference.
+ *
+ * The helper is kept because every animation asks it first — that is the single
+ * place to reintroduce an opt-out later without touching the rest of the system.
+ */
 export function prefersReduced() {
-  if (userPreference === "reduce") return true;
-  if (userPreference === "full") return false;
-  return systemReduced.matches;
-}
-
-export function setMotionPreference(value) {
-  userPreference = value;
-  store.set("motion", value);
-  applyMotionDataset();
+  return false;
 }
 
 export function applyMotionDataset() {
-  document.documentElement.dataset.motion = prefersReduced() ? "reduced" : "full";
+  document.documentElement.dataset.motion = "full";
   gsap.defaults({ ease: "power3.out" });
   gsap.ticker.lagSmoothing(320, 33);
 }
