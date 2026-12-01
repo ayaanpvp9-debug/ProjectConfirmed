@@ -1264,12 +1264,27 @@
   border: 1px solid var(--line);
   background: var(--glass);
   overflow: hidden;
-  transition: border-color 0.3s var(--ease-out), background 0.3s var(--ease-out);
+  cursor: pointer;
+  transition: border-color 0.3s var(--ease-out), background 0.3s var(--ease-out),
+    transform 0.3s var(--ease-out);
 }
 
-.book-card:hover {
+.book-card:hover,
+.book-card:focus-within {
   border-color: var(--line-strong);
   background: var(--glass-strong);
+  transform: translateY(-1px);
+}
+
+/* The whole card opens the textbook: an invisible anchor stretches over it while
+   the visible buttons stay on top, so Download still downloads and the tab order
+   only ever stops on the real links. */
+.book-card__hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  cursor: pointer;
 }
 
 .book-card__spine {
@@ -1298,6 +1313,8 @@
 }
 
 .book-card__actions {
+  position: relative;
+  z-index: 2;
   display: flex;
   gap: 0.35rem;
   margin-top: auto;

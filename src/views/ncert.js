@@ -173,6 +173,12 @@ export async function render(root, ctx) {
                 : ""
             }
           </div>
+          ${
+            book.official_url
+              ? `<a class="book-card__hit" href="${esc(book.official_url)}" target="_blank"
+                    rel="noopener noreferrer" tabindex="-1" aria-hidden="true"></a>`
+              : ""
+          }
         </article>`,
           )
           .join("")
