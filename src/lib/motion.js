@@ -438,25 +438,68 @@ export function tilt(elements, { max = 6, lift = 6, scale = 1.012 } = {}) {
 function whenInView(element, callback, { threshold = 0.08, margin = "-4% 0px" } = {}) {
   if (!element) return () => {};
 
-  const rect = element.getBoundingClientRect();
-  const viewport = window.innerHeight || 0;
-  const alreadyVisible = rect.top < viewport * 0.94 && rect.bottom > 0;
+  const inViewport = () => {
+    const box = element.getBoundingClientRect();
+    const viewport = window.innerHeight || 0;
+    // Ignore a box with no size: nothing can intersect it, so waiting for an
+    // observer would leave the element hidden forever.
+    if (!box.width && !box.height) return false;
+    return box.top < viewport * 0.94 && box.bottom > 0;
+  };
 
-  if (alreadyVisible || typeof IntersectionObserver !== "function") {
+  if (inViewport() || typeof IntersectionObserver !== "function") {
     callback();
     return () => {};
   }
 
+  let settled = false;
+  let frame = 0;
+  let settleTimer = 0;
+
+  const stopWatching = () => {
+    observer.disconnect();
+    window.removeEventListener("scroll", queueCheck);
+    window.removeEventListener("resize", queueCheck);
+    window.removeEventListener("load", queueCheck);
+    if (settleTimer) window.clearTimeout(settleTimer);
+    if (frame) window.cancelAnimationFrame(frame);
+  };
+
+  const fire = () => {
+    if (settled) return;
+    settled = true;
+    stopWatching();
+    callback();
+  };
+
+  const check = () => {
+    frame = 0;
+    if (!settled && inViewport()) fire();
+  };
+
+  function queueCheck() {
+    if (frame || settled) return;
+    frame = window.requestAnimationFrame(check);
+  }
+
   const observer = new IntersectionObserver(
     (entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
-      observer.disconnect();
-      callback();
+      if (entries.some((entry) => entry.isIntersecting)) fire();
     },
     { threshold, rootMargin: margin },
   );
   observer.observe(element);
-  return () => observer.disconnect();
+
+  // Belt and braces. An element whose own `clip-path` hides it can be reported
+  // by the observer as never intersecting, and a page restored mid-scroll can
+  // skip the event that would have revealed it. Geometry is the source of
+  // truth, so re-check it on scroll, resize, load and once shortly after mount.
+  window.addEventListener("scroll", queueCheck, { passive: true });
+  window.addEventListener("resize", queueCheck, { passive: true });
+  window.addEventListener("load", queueCheck, { passive: true });
+  settleTimer = window.setTimeout(check, 900);
+
+  return stopWatching;
 }
 
 /**

@@ -909,6 +909,62 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
           </div>
         </div>
 
+        <section class="landing-section landing-shell" aria-labelledby="showcase-title">
+          <div class="section-head">
+            <span class="eyebrow" data-reveal>A look inside</span>
+            <h2 class="landing-h2" id="showcase-title" data-reveal>Study sessions, on paper and on screen.</h2>
+            <p class="landing-p section-head__note" data-reveal>
+              Notebooks, tablets and library tables — the settings this workspace was designed around.
+            </p>
+          </div>
+
+          <div class="carousel" data-carousel>
+            <div class="carousel__frame" data-viewport tabindex="0" role="group" data-mask
+                 aria-roledescription="carousel" aria-label="Images of students studying">
+              <div class="carousel__track" data-track>
+                ${SLIDES.map(
+                  (slide, index) => `
+                  <figure class="carousel__slide ${index === 0 ? "is-active" : ""}" data-slide
+                          aria-roledescription="slide" aria-label="${index + 1} of ${SLIDES.length}"
+                          aria-hidden="${index === 0 ? "false" : "true"}">
+                    <div class="carousel__media">
+                      <img src="${slide.src}" alt="${esc(slide.alt)}"
+                           width="${slide.width}" height="${slide.height}"
+                           loading="${index === 0 ? "eager" : "lazy"}" decoding="async"
+                           style="object-position:${slide.position}" />
+                    </div>
+                    <figcaption class="carousel__caption">
+                      <span class="carousel__tag mono">${esc(slide.tag)}</span>
+                      <h3 class="carousel__title">${esc(slide.title)}</h3>
+                      <p class="carousel__text">${esc(slide.text)}</p>
+                    </figcaption>
+                  </figure>`,
+                ).join("")}
+              </div>
+              <span class="carousel__scrim" aria-hidden="true"></span>
+              <button class="carousel__arrow carousel__arrow--prev" type="button" data-prev aria-label="Previous image">
+                ${icon("ArrowLeft", { size: 18 })}
+              </button>
+              <button class="carousel__arrow carousel__arrow--next" type="button" data-next aria-label="Next image">
+                ${icon("ArrowRight", { size: 18 })}
+              </button>
+            </div>
+
+            <div class="carousel__controls">
+              <span class="carousel__note mono">Illustrative imagery</span>
+              <div class="carousel__dots" data-dots role="tablist" aria-label="Choose an image">
+                ${SLIDES.map(
+                  (slide, index) => `
+                  <button class="carousel__dot" type="button" data-dot="${index}" role="tab"
+                          aria-label="Image ${index + 1}: ${esc(slide.tag)}"
+                          aria-current="${index === 0}"></button>`,
+                ).join("")}
+              </div>
+              <span class="carousel__count mono" data-count aria-hidden="true">01 / ${String(SLIDES.length).padStart(2, "0")}</span>
+            </div>
+          </div>
+        </section>
+
         <section class="landing-section landing-shell story" id="story" aria-labelledby="story-title">
           <div class="story__lead">
             <span class="eyebrow" data-reveal>The problem</span>
@@ -1195,62 +1251,6 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
                 </div>
               </div>
               <p class="studio__hint">${icon("Sparkles", { size: 12 })} Everything above exists in the real editor — this preview just skips the typing.</p>
-            </div>
-          </div>
-        </section>
-
-        <section class="landing-section landing-shell" aria-labelledby="showcase-title">
-          <div class="section-head">
-            <span class="eyebrow" data-reveal>A look inside</span>
-            <h2 class="landing-h2" id="showcase-title" data-reveal>Study sessions, on paper and on screen.</h2>
-            <p class="landing-p section-head__note" data-reveal>
-              Notebooks, tablets and library tables — the settings this workspace was designed around.
-            </p>
-          </div>
-
-          <div class="carousel" data-carousel>
-            <div class="carousel__frame" data-viewport tabindex="0" role="group" data-mask
-                 aria-roledescription="carousel" aria-label="Images of students studying">
-              <div class="carousel__track" data-track>
-                ${SLIDES.map(
-                  (slide, index) => `
-                  <figure class="carousel__slide ${index === 0 ? "is-active" : ""}" data-slide
-                          aria-roledescription="slide" aria-label="${index + 1} of ${SLIDES.length}"
-                          aria-hidden="${index === 0 ? "false" : "true"}">
-                    <div class="carousel__media">
-                      <img src="${slide.src}" alt="${esc(slide.alt)}"
-                           width="${slide.width}" height="${slide.height}"
-                           loading="${index === 0 ? "eager" : "lazy"}" decoding="async"
-                           style="object-position:${slide.position}" />
-                    </div>
-                    <figcaption class="carousel__caption">
-                      <span class="carousel__tag mono">${esc(slide.tag)}</span>
-                      <h3 class="carousel__title">${esc(slide.title)}</h3>
-                      <p class="carousel__text">${esc(slide.text)}</p>
-                    </figcaption>
-                  </figure>`,
-                ).join("")}
-              </div>
-              <span class="carousel__scrim" aria-hidden="true"></span>
-              <button class="carousel__arrow carousel__arrow--prev" type="button" data-prev aria-label="Previous image">
-                ${icon("ArrowLeft", { size: 18 })}
-              </button>
-              <button class="carousel__arrow carousel__arrow--next" type="button" data-next aria-label="Next image">
-                ${icon("ArrowRight", { size: 18 })}
-              </button>
-            </div>
-
-            <div class="carousel__controls">
-              <span class="carousel__note mono">Illustrative imagery</span>
-              <div class="carousel__dots" data-dots role="tablist" aria-label="Choose an image">
-                ${SLIDES.map(
-                  (slide, index) => `
-                  <button class="carousel__dot" type="button" data-dot="${index}" role="tab"
-                          aria-label="Image ${index + 1}: ${esc(slide.tag)}"
-                          aria-current="${index === 0}"></button>`,
-                ).join("")}
-              </div>
-              <span class="carousel__count mono" data-count aria-hidden="true">01 / ${String(SLIDES.length).padStart(2, "0")}</span>
             </div>
           </div>
         </section>
