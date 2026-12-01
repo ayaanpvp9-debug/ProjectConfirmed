@@ -87,7 +87,7 @@ grading — runs in three small server functions.
 
 ---
 
-## `src/views/` — the seven tools
+## `src/views/` — the eight tools
 
 Every view exports one function, `render(root, ctx)`: it draws the screen, waits for its data, and
 returns a cleanup function. That contract is what lets the router swap screens safely.
@@ -112,12 +112,34 @@ returns a cleanup function. That contract is what lets the router swap screens s
   time; if you come back after time ran out, the server grades what was saved.
 - **`performance.js`** — analytics from real records only: average/best score, homework rate, study
   minutes, score trend, per-subject averages, an 8-week homework trend and a 70-day activity heatmap.
+- **`notebooks.js`** — the notebook workspace: a library (search across titles *and* page text,
+  subject chips, favourites, sort, create dialog with cover/icon pickers) and a reader (page rail with
+  rename/reorder/delete, sticky toolbar, paper and width preferences, distraction-free mode, find &
+  replace, word counts). Saving is a 900 ms debounce that flushes on page switch, view teardown and
+  `beforeunload`; a save pill shows idle → unsaved → saving → saved → failed, and a failed save keeps
+  the page dirty so pressing it retries. The editor itself is in `src/notebooks/`.
 - **`settings.js`** — profile editing (with duplicate handling), password change with strength meter,
   demo-data loading, workspace reset, sign out, and an About panel.
 
 ---
 
-## `src/styles/` — five stylesheets
+## `src/notebooks/` — the notebook editor
+
+- **`covers.js`** — the design vocabulary for notebooks: eight cover gradients, four paper styles,
+  the highlight and text colours, the emoji icon set, the subject list, and the font family/size menus.
+  Pure data plus a `coverOf()` lookup, so the view and the toolbar stay in sync.
+- **`api.js`** — every notebook/page query: the shelf (notebooks with embedded page metadata), CRUD for
+  both tables, duplicate (copies pages, rolls back the copy if the pages fail), reordering pages with an
+  upsert of positions, and title/pin/update helpers plus content search. `user_id` is sent on insert
+  because the column is required — RLS, not this file, is what enforces privacy.
+- **`editor.js`** — the TipTap factory: StarterKit (headings, lists, task lists, blockquote, tables,
+  code, rules), plus small custom `FontSize` and `Spacing` extensions for size, line-height and
+  paragraph spacing. It also renders the toolbar markup, binds it to the editor commands, keeps the
+  pressed states in sync with the cursor, and implements find/replace and word counts.
+
+---
+
+## `src/styles/` — six stylesheets
 
 - **`base.css`** — the design foundation: all the **tokens** (surfaces, text, brand colours, lines,
   shadows, radii, easing), reset/typography, the background atmosphere, and the shared components
@@ -128,15 +150,19 @@ returns a cleanup function. That contract is what lets the router swap screens s
   topbar, popovers, profile card, mobile bottom nav.
 - **`views.css`** — everything inside the screens: KPI cards, panels, tables, the exam overlay, heatmap,
   empty states. The biggest file.
-- **`landing.css`** — the public page, including the carousel (fade, Ken Burns zoom, scrim, arrows, dots)
-  and its 3-up → 2-up → 1-up responsive behaviour.
+- **`landing.css`** — the public page: hero, dashboard mock-up, feature rows, product tour, notebook
+  studio, carousel, steps, reasons, closing band and footer, with four breakpoints.
+- **`notebooks.css`** — the notebook library and reader: shelf cards, filters, page rail, sticky toolbar
+  and popovers, the paper textures (ruled/grid/dotted), editor typography, saving states, find bar,
+  focus mode and dialogs. Loaded only with the notebooks view, so it never weighs down other screens.
 
 ---
 
 ## `supabase/` — the backend
 
 - **`schema.sql`** — the whole database in one file: the tables (profiles, homework, study sessions,
-  activity feed, NCERT catalogue, mock subjects/tests/questions, attempts/answers), the enums, the
+  activity feed, NCERT catalogue, mock subjects/tests/questions, attempts/answers, notebooks and their
+  pages), the enums, the
   indexes, the triggers that keep `completed_at` correct and write the activity feed, the RLS policies,
   the boolean-only availability function, and the `student_test_history` view the dashboards read.
 - **`seed.sql`** — reference content: the five subjects, NCERT classes and books with official links, and

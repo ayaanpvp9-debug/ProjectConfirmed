@@ -354,44 +354,48 @@ timing/easing can be changed in one file.
 
 ### 4.5 Public landing page
 
-#### `src/landing/landingView.js` (≈720 lines)
-**Role:** the marketing/introduction page shown before login.
+#### `src/landing/landingView.js` (≈1000 lines)
+**Role:** the marketing/introduction page shown before login — an editorial front page rather than a
+grid of feature cards.
 
 **Data (plain arrays at the top of the file)**
-- `FEATURES` — the four tool cards (title, text, icon, tone, meta).
-- `STEPS` — the three "how it starts" steps.
-- `SLIDES` — **six** carousel images: `src`, `alt`, `tag`, `title`, `text`, width/height, and an
-  `object-position` crop hint.
-- `MOMENTS` — the three photo-strip tiles ("Desk notes", "Library table", "Between classes").
+- `SUBJECTS` — the seven subjects, used by the drifting marquee strip.
+- `FEATURE_ROWS` — five features (mock tests, homework, planner, progress, notebooks) with a kicker,
+  long description and three proof points each.
+- `STEPS` — login → study → track. `REASONS` — the four "why it is built this way" arguments.
+- `COVERS` / `HIGHLIGHTS` / `PAPERS` — the choices in the interactive notebook studio.
+- `SLIDES` — six carousel photographs (with alt text, caption and crop hint), `MOMENTS` — the three
+  photos in the "why" collage.
 
-**Structure** (all rendered inside `renderLanding(root, { signedIn, onGetStarted, onSignIn, onCreateAccount })`):
-`nav → hero → carousel ("A look inside") → why → audience → features → moments → steps → start band → footer`.
+**Structure** (inside `renderLanding(root, { signedIn, onGetStarted, onSignIn, onCreateAccount })`):
+`nav → hero (+ working dashboard mock) → subject marquee → story → five feature rows → product tour →
+notebook studio → carousel → how it works → reasons → closing band → footer`.
 
-**Behaviour**
-- Hero headline is revealed character-by-character (`revealChars`), other blocks with
-  `scrollReveal` (`data-reveal` attributes).
-- The nav CTA text changes with `signedIn` ("Get Started" vs. "Get Started · signed in"), and
-  every `[data-get-started]` / `[data-nav-signin]` / `[data-create-account]` button is wired to the
-  callbacks `main.js` passed in.
-- `leave(action)` guards against double clicks, sets `aria-busy` on the buttons, fades the page out
-  with GSAP, then runs the navigation callback. If the callback bails out, the page is restored —
-  otherwise you'd be left with an invisible screen.
+- `dashboardMock()` builds the hero product shot in markup: rail, greeting, three stat tiles, a
+  seven-bar score chart and a "today" list. `noteFloat()` / `testFloat()` are the two cards that drift
+  beside it.
+- Every feature row is `featureRow()`; the mini product surface beside it comes from
+  `featureSurface(id)` (question palette, homework list, week strip, score ring, notebook page).
 
-**`setupCarousel(carousel)`** — the whole carousel in ~120 lines:
-- Slides are `<figure data-slide>`, dots are `[data-dot]`, counter is `[data-count]`.
-- `goTo(index)` wraps with modulo, sets `.is-active`, `aria-hidden`, `aria-current` on dots and the
-  `01 / 06` counter.
-- Autoplay every **6.2 s** via `setInterval`, but a `paused` flag stops it on hover/focus, when the
-  tab is hidden (`visibilitychange`) and when the carousel scrolls off screen
-  (`IntersectionObserver`).
-- Controls: previous/next buttons, dot clicks, **ArrowLeft/ArrowRight** when the frame has focus,
-  and touch swipe (pointerdown/up with a 40 px threshold).
-- CSS does the crossfade + slow Ken Burns zoom; slides 2–6 are `loading="lazy"`.
-- Returns a cleanup function (clear interval, remove listeners, disconnect observer) which
-  `renderLanding` returns to `main.js`.
+**Interactive parts** — all of them really do something:
+- `setupTour()` — accessible tabs (click, ArrowLeft/Right, Home/End) that swap three panels with a
+  staggered GSAP entrance.
+- `setupQuiz()` — picking an option locks it in; "Reveal the working" marks right/wrong and unmasks the
+  solution.
+- `setupPlanner()` — ticking a session updates the label and the progress bar.
+- `setupStudio()` — cover, icon, paper and highlight controls repaint the notebook preview, and the
+  textarea updates a live word count.
 
-> **If asked why the images are in `public/images/`:** "Files in `public/` are copied as-is and
-> served by their path, so `/images/study-desk.jpg` just works — no bundler import needed."
+**Behaviour + motion**
+- Hero headline is revealed character-by-character (`revealChars`); the product shot lifts in with a 3D
+  tilt; stat numbers `countTo()` and the chart bars grow when the hero is on screen.
+- Sections use `staggerReveal`, `maskReveal`, `drawRule` (the steps rail), `parallax` and `tilt`, each
+  triggered by an IntersectionObserver-based helper rather than layout-linked ScrollTriggers.
+- `leave(action)` guards against double clicks, sets `aria-busy`, fades the page out, then runs the
+  callback; if the callback bails out the page is restored instead of leaving a blank screen.
+- `setupCarousel()` is unchanged from before: autoplay with pause on hover/focus/hidden/off-screen,
+  arrows, dots, keyboard and swipe, all cleaned up through the returned teardown function.
+
 
 ---
 
@@ -492,7 +496,7 @@ and Escape closes popovers/drawer.
 
 ---
 
-### 4.8 The seven views — `src/views/`
+### 4.8 The eight views — `src/views/`
 
 Every view exports **one function**: `export async function render(root, ctx)`.
 It renders into the element it's given and **returns a cleanup function** (or `undefined`).
@@ -631,11 +635,55 @@ Four panels: **Student profile**, **Security**, **Preferences**, **About**.
 - **Sign out** — confirmation dialog → `ctx.signOut()`.
 - **About** — version, stack, a one-line description.
 
+#### `notebooks.js` — notebooks and the page editor
+Two screens in one view: the **library** and an open **notebook**.
+
+- Library: summary counts, search (title match + a second query inside page bodies), subject chips,
+  favourites filter, sort by last edit or A–Z, and a card per notebook with rename / duplicate /
+  delete / open. Creating a notebook opens a dialog with cover and icon pickers.
+- Reader: sticky bar (shelf button, editable notebook title, save pill, paper/width popovers,
+  distraction-free toggle), a page rail with add / rename / move up / move down / delete, the TipTap
+  canvas, and a find & replace bar.
+- Saving: `SAVE_DEBOUNCE = 900`. Every editor change marks the page dirty and restarts the timer;
+  `flush()` runs on page switch, on going back to the shelf, on `beforeunload`, on
+  `visibilitychange` and in the view's cleanup. A save in flight sets `pendingAgain` so a second
+  change is never dropped. Failures set the pill to `error`, keep the page dirty, and clicking the
+  pill retries.
+- Layout preferences (paper, width, font size) are per notebook, kept in
+  `localStorage` under `academia.notebooks.prefs` — they are preferences, not content.
+- A `destroyed` flag makes every async continuation a no-op after teardown, so a slow request can
+  never paint into a screen the student already left.
+
 ---
 
-### 4.9 Styles — `src/styles/`
+### 4.9 Notebook modules — `src/notebooks/`
 
-Five stylesheets, imported once at the top of `main.js`. They are plain CSS with **design tokens**
+#### `covers.js`
+Pure data: eight cover gradients (`from`/`to`/`ink`), four paper styles, five highlight colours, the
+text-colour palette, the emoji icon set, subject options, and the font family/size menus. `coverOf(id)`
+falls back to the first cover so an unknown value can never break a card.
+
+#### `api.js`
+All notebook data access, one function per query: `listNotebooks()` (notebooks with embedded page
+metadata), `createNotebook`, `renameNotebook`, `updateNotebook`, `deleteNotebook`,
+`duplicateNotebook` (copies pages, and deletes the half-made copy if the page copy fails),
+`getPage`, `createPage`, `updatePage`, `deletePage`, `swapPagePositions` (upsert of `position`),
+`searchNotebookContents` (`ilike` on content, capped at 60 rows), `previewOf` (HTML → text snippet)
+and `notebookStats`. It sends `user_id` on insert because the column is required; privacy comes from
+RLS, not from client-side filtering.
+
+#### `editor.js`
+The TipTap editor: StarterKit plus `FontSize` and `Spacing` extensions (font size, line-height,
+paragraph spacing), `createNotebookEditor({ element, content, placeholder, onChange, onSelection })`,
+`toolbarMarkup()` (23 controls in labelled groups), `bindToolbar()` (clicks, selects, colour popovers,
+keyboard shortcuts) and `syncToolbar()` (pressed states follow the cursor), plus
+`findMatches`/`replaceMatches`/`selectMatch` and `countsOf`.
+
+---
+
+### 4.10 Styles — `src/styles/`
+
+Six stylesheets; five are imported once at the top of `main.js`, and `notebooks.css` rides along with the lazily-loaded notebooks view. They are plain CSS with **design tokens**
 (CSS custom properties) — no preprocessor, no utility framework.
 
 #### `base.css` — foundation (≈900 lines)
@@ -667,17 +715,24 @@ Page headers, KPI cards, panels, the homework progress bar, cards/grids, the wee
 tiles, book cards, test rows, the **exam overlay** (question, options, palette, timer), charts
 wrappers, heatmap, tables, empty states, profile hero.
 
-#### `landing.css` — the public page (≈1400 lines)
-Nav, hero (title/copy/art/float chips), carousel (frame, slide transitions, scrim, caption, arrows,
-dots), why/audience/features/steps/start-band/footer, the photo strip, and the responsive rules
-(3-up → 2-up → 1-up).
+#### `notebooks.css` — notebooks view (≈1550 lines)
+Library summary/filters/cards (hover lift, cover gradient, spine and fabric texture), the reader's
+sticky bar, page rail, toolbar + popovers, the canvas paper backgrounds (plain / ruled / grid / dotted
+via CSS gradients), prose/table/task-list typography, save-pill states, the find bar, focus mode and the
+dialogs. Imported by the view, so it only downloads when notebooks are opened.
+
+#### `landing.css` — the public page (≈3000 lines)
+Warm paper surfaces, nav, hero (headline, accent, dashboard mock, floating cards), the subject marquee,
+story, feature rows and their product surfaces, the product tour, the notebook studio, the carousel,
+how-it-works, reasons + collage, the closing band and the footer — with breakpoints at 1080 / 960 / 720 /
+480 px.
 
 **Motion classes** used by GSAP: `.word` / `.char` spans from `splitChars`, `html[data-motion="full"]`,
 and `[data-reveal]` targets.
 
 ---
 
-### 4.10 Backend — `supabase/`
+### 4.11 Backend — `supabase/`
 
 #### `schema.sql` — the whole database in one file
 1. **`set_updated_at()`** — trigger function that stamps `updated_at` on every update.
@@ -761,9 +816,13 @@ attempt by editing the payload.
 | `mock_subjects` / `mock_tests` | 0 (shared) | everyone signed in (active only) | nobody |
 | `mock_questions` | 0 (shared) | **nobody** — no policy | only the Edge Function |
 | `test_attempts` / `test_answers` | many | own | **only the Edge Function** (read-own for display) |
+| `notebooks` | many | own | own |
+| `notebook_pages` | many | own, and only inside a notebook they own | own |
 
 **Triggers**
-- `set_updated_at()` → `updated_at` on profiles, homework, study_sessions.
+- `set_updated_at()` → `updated_at` on profiles, homework, study_sessions, notebooks, notebook_pages.
+- `touch_notebook_updated_at()` → writing a page bumps its notebook, so "last edited" on the shelf and
+  the library ordering stay truthful without a second request.
 - `homework_after_change()` → keeps `completed_at` correct + writes `homework` / `homework_done`
   activity rows.
 - `study_session_after_change()` → writes `session` / `session_done` activity rows.

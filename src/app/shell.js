@@ -28,6 +28,7 @@ import { displayName, on, emit, state } from "../lib/store.js";
 const NAV = [
   { id: "overview", label: "Overview", icon: "LayoutDashboard", crumb: "Workspace", title: "Overview" },
   { id: "homework", label: "Homework", icon: "ClipboardList", crumb: "Organise", title: "Homework Manager" },
+  { id: "notebooks", label: "Notebooks", icon: "NotebookPen", crumb: "Organise", title: "Notebooks" },
   { id: "planner", label: "Study Planner", icon: "CalendarClock", crumb: "Organise", title: "Study Planner" },
   { id: "ncert", label: "NCERT Books", icon: "BookOpen", crumb: "Library", title: "NCERT Library" },
   { id: "mocks", label: "Mock Tests", icon: "Target", crumb: "Exams", title: "Mock Tests" },
@@ -35,11 +36,12 @@ const NAV = [
   { id: "settings", label: "Settings", icon: "Settings", crumb: "Account", title: "Settings" },
 ];
 
-const MOBILE_NAV = ["overview", "homework", "planner", "ncert", "mocks"];
+const MOBILE_NAV = ["overview", "homework", "notebooks", "ncert", "mocks"];
 
 const loaders = {
   overview: () => import("../views/overview.js"),
   homework: () => import("../views/homework.js"),
+  notebooks: () => import("../views/notebooks.js"),
   planner: () => import("../views/planner.js"),
   ncert: () => import("../views/ncert.js"),
   mocks: () => import("../views/mocks.js"),
@@ -191,8 +193,8 @@ export async function mountWorkspace(root, { profile, onSignOut }) {
       if (drawerOpen()) workspace.dataset.drawer = "closed";
     }
     if (isTypingTarget(event.target)) return;
-    // quick nav: alt + 1…7
-    if (event.altKey && /^[1-7]$/.test(event.key)) {
+    // quick nav: alt + 1…8
+    if (event.altKey && /^[1-8]$/.test(event.key)) {
       event.preventDefault();
       navigate(NAV[Number(event.key) - 1].id);
     }

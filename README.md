@@ -13,7 +13,7 @@ scores, no fake statistics and no placeholder buttons.
 
 | Area | What it does |
 | --- | --- |
-| **Landing page** | Public introduction — no account needed. Explains what Ayaan Academia is, why it exists, who it serves (school students, Class 1–12) and the four tools inside, with a prominent **Get Started** button. If the visitor already has a session, Get Started opens their workspace directly; otherwise it opens the auth screen. Includes a six-image daylight carousel (keyboard, swipe, dots, autoplay that pauses when off-screen) and a three-tile *everyday school life* photo strip. |
+| **Landing page** | Public introduction — no account needed. An editorial front page: hero with a working dashboard preview, the problem it solves, five feature rows each paired with a real product surface, an **interactive product tour** (pick a mock-test answer, tick planner sessions, change a notebook cover), a notebook studio, the six-image daylight carousel, how it works, why Academia, and a closing call to action. If the visitor already has a session, Get Started opens the workspace directly. |
 | **Authentication** | Registration Registration (email + phone + username + password) validates format, checks duplicates through a `SECURITY DEFINER` RPC, creates the Supabase Auth user through an Edge Function and stores the extra fields. Animated success screen with a prominent *Back to login*. Login accepts **username + password only**. |
 | **Overview** | Greeting with the student's name, live date, homework completion percentage, completed/pending/overdue totals, upcoming deadlines, mock tests attempted, average score and a recent activity timeline — all from Supabase rows. |
 | **Homework Manager** | Full CRUD (subject, deadline, priority, status), search, status/subject filters, five sort modes, overdue highlighting, optimistic toggles, animated *YOUR HOMEWORK PROGRESS* bar with counting percentage, and a 7-day completion chart. |
@@ -21,6 +21,7 @@ scores, no fake statistics and no placeholder buttons.
 | **NCERT Library** | Organised **class-wise (Class 1 – 12)**, with a subject filter, cover-styled cards and official `ncert.nic.in` *Open* / *Download* links. Only verified URLs are stored. |
 | **Mock Tests** | Exactly five subjects (DB-driven). Subject → test list → instructions → timed exam with palette navigation, mark-for-review, live server-side answer saving (refresh-safe), submit confirmation, server-side auto-grading and a solution review. |
 | **Performance** | Score trend, subject averages, homework momentum, a 10-week activity heatmap and full attempt history — each chart animated once, from real records. |
+| **Notebooks** | Unlimited notebooks with their own cover colour, icon and subject; a library with search across titles *and* page text, favourites, subject filters and last-edited times; rename / duplicate / delete with confirmation. Inside a notebook: multiple pages with rename, reorder and delete; a TipTap rich-text editor (headings, bold/italic/underline/strike, fonts and sizes, text colours, five highlight colours, alignment, spacing, lists, checklists, quotes, dividers, tables), find & replace, word/character counts, paper styles (plain/ruled/grid/dotted), adjustable width, distraction-free mode, and **debounced autosave with a visible saved / unsaved / failed state** that flushes on page switch, navigation and refresh. |
 | **Settings** | Profile editing (display name, class, username, phone), password change with strength meter, demonstration-data loader, workspace reset and sign out. |
 
 ### Interface details
@@ -28,7 +29,7 @@ scores, no fake statistics and no placeholder buttons.
 * Public landing page first, then auth, then the workspace — the landing uses the same daylight palette, type and GSAP motion, with light-themed study photography in `public/images/` (lazy-loaded and compressed).
 * Collapsible sidebar with icon-only mode, unread notifications popover and account menu.
 * Hash-based routing (`#/overview`, `#/homework`, …) with animated view transitions — **no full page reloads**.
-* Keyboard: `Alt+1…7` switches views, `1–4` selects an option in an exam, `←/→` moves between questions, `M` marks for review.
+* Keyboard: `Alt+1…8` switches views, `1–4` selects an option in an exam, `←/→` moves between questions, `M` marks for review.
 * Responsive from desktop to 480 px; motion is always full — there is no reduced-motion switch and no
   OS-level downgrade.
 * GSAP core, ScrollTrigger, Flip and TextPlugin are used with distinct motion per section (no single fade-in everywhere).
@@ -104,6 +105,7 @@ psql "$DATABASE_URL" -f supabase/demo-data.sql
 * `ncert_classes` / `ncert_books` — class 1–12, subject, official `ncert_url` and `download_url`.
 * `mock_subjects` — the five exam subjects; `mock_tests` and `mock_questions` hold the papers.
 * `test_attempts` / `test_answers` — one attempt per user/test, answers saved per question.
+* `notebooks` — `title`, `subject`, `cover`, `icon`, `is_favourite`; `notebook_pages` — ordered pages with `content` (TipTap HTML). Writing a page bumps its notebook's `updated_at` through a trigger.
 * `activity_events` — append-only feed used by the notifications popover and the heatmap.
 * `student_test_history` — a `security_invoker` view that joins attempts with test and subject names.
 * `check_signup_availability(username, email, phone)` — `SECURITY DEFINER` RPC returning availability flags without leaking rows.
@@ -112,7 +114,7 @@ psql "$DATABASE_URL" -f supabase/demo-data.sql
 
 Every table is protected by policies scoped to `auth.uid()`:
 
-* Students `select/insert/update/delete` only **their own** homework, sessions, attempts and answers.
+* Students `select/insert/update/delete` only **their own** homework, sessions, notebooks, notebook pages, attempts and answers. Pages are additionally restricted to notebooks the caller owns (per-command policies plus a restrictive backstop), so a page can never be attached to somebody else's notebook.
 * `mock_subjects`, `mock_tests` and `ncert_*` are readable by authenticated users (published catalogue).
 * **`mock_questions` has RLS enabled and no policies at all** — the browser cannot read a question
   table row, so `correct_option` is unreachable. Only the Edge Function's service-role client can.
@@ -261,13 +263,14 @@ Two docs, pick your length:
 │   ├── auth/authView.js        # login / register / success screens
 │   ├── views/
 │   │   ├── _shared.js          # chart theming, rings, panels, empty states
-│   │   ├── overview.js homework.js planner.js ncert.js
+│   │   ├── overview.js homework.js planner.js ncert.js notebooks.js
 │   │   ├── mocks.js            # instructions → exam engine → result → review
 │   │   ├── performance.js      # charts + attempt history
 │   │   └── settings.js
+│   ├── notebooks/              # covers.js (palette), api.js (queries), editor.js (TipTap)
 │   ├── lib/                    # config, supabase client, api, icons, motion, dom, store
 │   ├── ui/                     # toast, modal, brand marks
-│   └── styles/                 # base, auth, shell, views, landing
+│   └── styles/                 # base, auth, shell, views, notebooks, landing
 ├── supabase/
 │   ├── schema.sql seed.sql demo-data.sql
 │   └── functions/{username-login,register-student,mock-test}/index.ts

@@ -422,3 +422,145 @@ from public.test_attempts a
 join public.mock_tests t   on t.id = a.test_id
 join public.mock_subjects s on s.id = t.subject_id
 where a.status = 'completed';
+
+-- ---------------------------------------------------------------------------
+-- 9. Notebooks — student-owned notebooks, each with ordered rich-text pages
+-- ---------------------------------------------------------------------------
+-- The editor (src/notebooks/editor.js) stores page bodies as TipTap/ProseMirror
+-- HTML in `notebook_pages.content`. Content is written by a debounced autosave,
+-- so rows change often; keep the payload out of the parent table so listing a
+-- shelf never drags every page body over the wire.
+
+create table if not exists public.notebooks (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  title text not null check (char_length(btrim(title)) between 1 and 80),
+  subject text not null default 'Other',
+  cover text not null default 'ink',
+  icon text not null default '📓',
+  is_favourite boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.notebook_pages (
+  id uuid primary key default gen_random_uuid(),
+  notebook_id uuid not null references public.notebooks (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  title text not null default 'Untitled page',
+  content text not null default '',
+  position integer not null default 0,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- The shelf query is "my notebooks, newest edit first".
+create index if not exists notebooks_user_updated_idx
+  on public.notebooks (user_id, updated_at desc);
+
+-- Page rail queries are "this notebook, in order" and the content search is
+-- scoped per user (see searchNotebookContents in src/notebooks/api.js).
+create index if not exists notebook_pages_notebook_idx
+  on public.notebook_pages (notebook_id, position asc);
+create index if not exists notebook_pages_user_idx
+  on public.notebook_pages (user_id, updated_at desc);
+
+create or replace function public.touch_notebook_updated_at()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  update public.notebooks
+     set updated_at = now()
+   where id = coalesce(new.notebook_id, old.notebook_id);
+  return null;
+end;
+$$;
+
+drop trigger if exists notebooks_updated_at on public.notebooks;
+create trigger notebooks_updated_at
+  before update on public.notebooks
+  for each row execute function public.set_updated_at();
+
+drop trigger if exists notebook_pages_updated_at on public.notebook_pages;
+create trigger notebook_pages_updated_at
+  before update on public.notebook_pages
+  for each row execute function public.set_updated_at();
+
+-- Writing a page also bumps its notebook, so "last edited" on the shelf and the
+-- ordering of the library stay truthful without a second round-trip.
+drop trigger if exists notebook_pages_touch on public.notebook_pages;
+create trigger notebook_pages_touch
+  after insert or update on public.notebook_pages
+  for each row execute function public.touch_notebook_updated_at();
+
+alter table public.notebooks enable row level security;
+alter table public.notebook_pages enable row level security;
+
+-- Every row is visible only to the student who owns it. Pages additionally
+-- have to belong to one of that student's notebooks, so a page can never be
+-- attached to somebody else's notebook even if its id leaked.
+drop policy if exists "notebooks: read own" on public.notebooks;
+create policy "notebooks: read own" on public.notebooks
+  for select to authenticated using (user_id = auth.uid());
+
+drop policy if exists "notebooks: insert own" on public.notebooks;
+create policy "notebooks: insert own" on public.notebooks
+  for insert to authenticated with check (user_id = auth.uid());
+
+drop policy if exists "notebooks: update own" on public.notebooks;
+create policy "notebooks: update own" on public.notebooks
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+drop policy if exists "notebooks: delete own" on public.notebooks;
+create policy "notebooks: delete own" on public.notebooks
+  for delete to authenticated using (user_id = auth.uid());
+
+drop policy if exists "pages: read own" on public.notebook_pages;
+create policy "pages: read own" on public.notebook_pages
+  for select to authenticated using (
+    user_id = auth.uid()
+    and exists (select 1 from public.notebooks n where n.id = notebook_pages.notebook_id and n.user_id = auth.uid())
+  );
+
+drop policy if exists "pages: insert own" on public.notebook_pages;
+create policy "pages: insert own" on public.notebook_pages
+  for insert to authenticated with check (
+    user_id = auth.uid()
+    and exists (select 1 from public.notebooks n where n.id = notebook_pages.notebook_id and n.user_id = auth.uid())
+  );
+
+drop policy if exists "pages: update own" on public.notebook_pages;
+create policy "pages: update own" on public.notebook_pages
+  for update to authenticated
+  using (
+    user_id = auth.uid()
+    and exists (select 1 from public.notebooks n where n.id = notebook_pages.notebook_id and n.user_id = auth.uid())
+  )
+  with check (
+    user_id = auth.uid()
+    and exists (select 1 from public.notebooks n where n.id = notebook_pages.notebook_id and n.user_id = auth.uid())
+  );
+
+drop policy if exists "pages: delete own" on public.notebook_pages;
+create policy "pages: delete own" on public.notebook_pages
+  for delete to authenticated using (
+    user_id = auth.uid()
+    and exists (select 1 from public.notebooks n where n.id = notebook_pages.notebook_id and n.user_id = auth.uid())
+  );
+
+-- Restrictive backstop: even if a future permissive policy forgot the join, a
+-- page still has to sit inside a notebook the caller owns.
+drop policy if exists "notebook pages inherit notebook ownership" on public.notebook_pages;
+create policy "notebook pages inherit notebook ownership" on public.notebook_pages
+  as restrictive for all to authenticated
+  using (exists (
+    select 1 from public.notebooks n
+     where n.id = notebook_pages.notebook_id and n.user_id = auth.uid()
+  ))
+  with check (exists (
+    select 1 from public.notebooks n
+     where n.id = notebook_pages.notebook_id and n.user_id = auth.uid()
+  ));
