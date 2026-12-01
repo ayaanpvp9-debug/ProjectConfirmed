@@ -286,6 +286,44 @@
   letter-spacing: -0.045em;
 }
 
+/* Five more voices, loaded as a tiny subset in index.html. Only the family,
+   slant, weight and tracking change between faces — never the size — so the
+   line box stays the same height while the words flicker. */
+.hero__accent[data-face="playfair"] {
+  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.hero__accent[data-face="dm"] {
+  font-family: "DM Serif Display", Georgia, "Times New Roman", serif;
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+}
+
+.hero__accent[data-face="hand"] {
+  font-family: "Caveat", "Segoe Script", "Bradley Hand", cursive;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.hero__accent[data-face="grotesk"] {
+  font-family: "Space Grotesk", var(--font-display);
+  font-style: normal;
+  font-weight: 500;
+  letter-spacing: -0.05em;
+}
+
+.hero__accent[data-face="garamond"] {
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.005em;
+}
+
 @keyframes accent-drift {
   0%,
   100% {
@@ -3038,6 +3076,12 @@
 }
 
 @media (max-width: 480px) {
+  /* Nine faces, one of which is a wide italic: pull the accent in a little so no
+     face can ever run past the column and get clipped by the reveal mask. */
+  .hero__accent {
+    font-size: 0.94em;
+  }
+
   .hero__title {
     font-size: clamp(1.95rem, 10.4vw, 2.6rem);
   }

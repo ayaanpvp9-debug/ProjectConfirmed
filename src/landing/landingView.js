@@ -679,10 +679,20 @@ function setupAccentCycle(page) {
   const target = page.querySelector("[data-hero-accent]");
   if (!target) return () => {};
 
-  // A flicker, not a fade: the face changes ten times a second, so the line
-  // keeps re-setting itself in a new voice while the gradient stays put.
-  const faces = ["serif", "display", "mono", "light", "serif", "mono"];
-  const SWAP_MS = 100;
+  // A flicker, not a fade: the line keeps re-setting itself in a new voice while
+  // the gradient stays put. Nine typefaces, two changes a second.
+  const faces = [
+    "serif",
+    "display",
+    "mono",
+    "light",
+    "playfair",
+    "dm",
+    "hand",
+    "grotesk",
+    "garamond",
+  ];
+  const SWAP_MS = 500;
 
   let current = -1;
   let ticker = 0;
