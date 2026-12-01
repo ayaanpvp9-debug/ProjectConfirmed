@@ -290,10 +290,38 @@ svg {
 }
 
 .gradient-text {
-  background: linear-gradient(102deg, #0e1729 6%, var(--blue-soft) 46%, var(--violet-soft) 92%);
+  background: linear-gradient(
+    102deg,
+    #0e1729 6%,
+    var(--blue-soft) 38%,
+    var(--violet-soft) 62%,
+    #0e1729 96%
+  );
+  background-size: 220% 100%;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
+  animation: gradient-drift 12s ease-in-out infinite;
+}
+
+@keyframes gradient-drift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+html[data-motion="reduced"] .gradient-text {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gradient-text {
+    animation: none;
+  }
 }
 
 .sr-only {
@@ -347,7 +375,27 @@ svg {
 }
 
 .btn:active {
-  transform: scale(0.985);
+  transform: scale(0.972);
+  transition-duration: 0.12s;
+}
+
+.btn:focus-visible {
+  outline: 2px solid var(--blue-soft);
+  outline-offset: 3px;
+}
+
+/* The pointer-driven lift is a transform, so it must not fight the CSS hover
+   state on the same element. */
+.btn[data-magnetic] {
+  will-change: transform;
+}
+
+.btn svg {
+  transition: transform 0.35s var(--ease-out);
+}
+
+.btn:hover svg:last-child {
+  transform: translateX(2px);
 }
 
 .btn:disabled,
@@ -576,6 +624,21 @@ input[type="date"].input {
   color: var(--muted-dim);
   min-height: 1.1em;
   transition: color 0.25s ease;
+}
+
+.field__error {
+  animation: error-in 0.32s var(--ease-out) both;
+}
+
+@keyframes error-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 .field__error {

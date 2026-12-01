@@ -256,11 +256,27 @@
   letter-spacing: 0.02em;
   color: var(--muted);
   cursor: pointer;
-  transition: color 0.3s var(--ease-out);
+  transition: color 0.3s var(--ease-out), transform 0.25s var(--ease-out);
 }
 
 .auth-tab[aria-selected="true"] {
   color: var(--text);
+}
+
+.auth-tab:hover {
+  color: var(--text-soft);
+}
+
+.auth-tab:active {
+  transform: scale(0.985);
+}
+
+.auth-tab svg {
+  transition: transform 0.35s var(--ease-out);
+}
+
+.auth-tab:hover svg {
+  transform: scale(1.08);
 }
 
 .auth-form {

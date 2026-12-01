@@ -114,7 +114,8 @@
   text-align: left;
   width: 100%;
   white-space: nowrap;
-  transition: color 0.25s var(--ease-out), background 0.25s var(--ease-out);
+  transition: color 0.25s var(--ease-out), background 0.25s var(--ease-out),
+    transform 0.35s var(--ease-out);
 }
 
 .nav-item svg {
@@ -128,6 +129,46 @@
 .nav-item:hover {
   color: var(--text-soft);
   background: rgba(15, 23, 42, 0.045);
+  transform: translateX(2px);
+}
+
+.nav-item:active {
+  transform: translateX(2px) scale(0.995);
+}
+
+.nav-item svg {
+  transition: opacity 0.25s ease, transform 0.35s var(--ease-out), color 0.25s ease;
+}
+
+.nav-item:hover svg {
+  transform: translateY(-1px) scale(1.06);
+}
+
+.nav-item[aria-current="page"] svg {
+  transform: none;
+}
+
+.nav-item__count {
+  transition: transform 0.3s var(--ease-out), background 0.3s ease, color 0.3s ease;
+}
+
+.nav-item:hover .nav-item__count {
+  transform: scale(1.06);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-item,
+  .nav-item svg,
+  .nav-item__count {
+    transition: none;
+  }
+
+  .nav-item:hover,
+  .nav-item:active,
+  .nav-item:hover svg,
+  .nav-item:hover .nav-item__count {
+    transform: none;
+  }
 }
 
 .nav-item[aria-current="page"] {

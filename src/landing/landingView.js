@@ -15,6 +15,14 @@ import {
   revealChars,
   scrollReveal,
   killScrollTriggers,
+  scrollProgress,
+  cursorGlow,
+  observeScrolled,
+  staggerReveal,
+  maskReveal,
+  drawRule,
+  parallax,
+  tilt,
 } from "../lib/motion.js";
 
 const FEATURES = [
@@ -174,7 +182,12 @@ function setupCarousel(carousel) {
   let paused = false;
   let onScreen = true;
 
+  let painted = -1;
+
   function paint() {
+    const changed = painted !== index;
+    painted = index;
+
     slides.forEach((slide, position) => {
       const active = position === index;
       slide.classList.toggle("is-active", active);
@@ -182,6 +195,16 @@ function setupCarousel(carousel) {
     });
     dots.forEach((dot, position) => dot.setAttribute("aria-current", String(position === index)));
     if (count) count.textContent = `${pad(index + 1)} / ${pad(total)}`;
+
+    // The caption arrives a beat after the photograph, so each slide reads like
+    // a new frame rather than a swapped background.
+    if (changed && !prefersReduced()) {
+      gsap.fromTo(
+        slides[index].querySelectorAll(".carousel__caption > *"),
+        { y: 16, opacity: 0 },
+        { y: 0, opacity: 1, duration: 0.75, stagger: 0.07, ease: "expo.out", overwrite: true },
+      );
+    }
   }
 
   function stopTimer() {
@@ -284,6 +307,9 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
 
   root.innerHTML = `
     <div class="landing" data-landing>
+      <span class="scroll-progress" aria-hidden="true"><span class="scroll-progress__fill" data-scroll-progress></span></span>
+      <span class="cursor-glow" data-cursor-glow aria-hidden="true"></span>
+
       <header class="landing-nav" data-nav>
         <div class="landing-shell landing-nav__inner">
           <a class="landing-brand" href="#top" aria-label="Ayaan Academia home">
@@ -341,7 +367,7 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
           </div>
 
           <div class="hero-art" data-hero-art aria-hidden="true">
-            <div class="hero-art__halo"></div>
+            <div class="hero-art__halo" data-parallax></div>
             ${orbitArt()}
 
             <div class="float-chip float-chip--a">
@@ -357,7 +383,7 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
               <span><strong>Server-graded</strong><em>answers stay hidden</em></span>
             </div>
 
-            <div class="hero-card">
+            <div class="hero-card" data-tilt>
               <div class="hero-card__head">
                 <span class="hero-card__dot"></span>
                 <span class="hero-card__label">Mathematics · Mock test</span>
@@ -389,7 +415,7 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
           </div>
 
           <div class="carousel" data-carousel>
-            <div class="carousel__frame" data-viewport tabindex="0" role="group"
+            <div class="carousel__frame" data-viewport tabindex="0" role="group" data-mask
                  aria-roledescription="carousel" aria-label="Images of students studying">
               <div class="carousel__track" data-track>
                 ${SLIDES.map(
@@ -452,24 +478,27 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
               </p>
             </div>
 
-            <ul class="why__points">
-              <li data-reveal>
+            <div class="why__list">
+              <span class="why__rail" aria-hidden="true" data-why-rail></span>
+              <ul class="why__points">
+              <li data-why-point>
                 <span class="why__num mono">01</span>
                 <div><strong>Focus over clutter</strong><p>One calm dashboard instead of six open tabs.</p></div>
               </li>
-              <li data-reveal>
+              <li data-why-point>
                 <span class="why__num mono">02</span>
                 <div><strong>Practice that feels like the exam</strong><p>A real countdown, a question palette, and marking for review.</p></div>
               </li>
-              <li data-reveal>
+              <li data-why-point>
                 <span class="why__num mono">03</span>
                 <div><strong>A record you can trust</strong><p>Analytics are calculated from what you submit — nothing else.</p></div>
               </li>
-              <li data-reveal>
+              <li data-why-point>
                 <span class="why__num mono">04</span>
                 <div><strong>Protected by design</strong><p>Answer keys never leave the server until you submit.</p></div>
               </li>
-            </ul>
+              </ul>
+            </div>
           </div>
         </section>
 
@@ -484,10 +513,10 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
                 revising for board exams, the workspace meets you where your syllabus already is.
               </p>
               <div class="audience__chips">
-                <span class="badge">${icon("GraduationCap", { size: 11 })}Classes 1–12</span>
-                <span class="badge">${icon("BookOpen", { size: 11 })}NCERT-aligned books</span>
-                <span class="badge">${icon("Target", { size: 11 })}Five exam subjects</span>
-                <span class="badge">${icon("Smartphone", { size: 11 })}Phone · tablet · laptop</span>
+                <span class="badge" data-audience-chip>${icon("GraduationCap", { size: 11 })}Classes 1–12</span>
+                <span class="badge" data-audience-chip>${icon("BookOpen", { size: 11 })}NCERT-aligned books</span>
+                <span class="badge" data-audience-chip>${icon("Target", { size: 11 })}Five exam subjects</span>
+                <span class="badge" data-audience-chip>${icon("Smartphone", { size: 11 })}Phone · tablet · laptop</span>
               </div>
             </div>
           </div>
@@ -507,7 +536,7 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
           <div class="feature-grid">
             ${FEATURES.map(
               (feature, index) => `
-              <article class="feature-card" data-tone="${feature.tone}" data-reveal>
+              <article class="feature-card" data-tone="${feature.tone}" data-tilt>
                 <div class="feature-card__top">
                   <span class="feature-card__icon">${icon(feature.icon, { size: 20 })}</span>
                   <span class="feature-card__index mono">${String(index + 1).padStart(2, "0")}</span>
@@ -536,7 +565,7 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
             ${MOMENTS.map(
               (moment) => `
               <figure class="moment" data-reveal>
-                <div class="moment__media">
+                <div class="moment__media" data-mask>
                   <img src="${moment.src}" alt="${esc(moment.alt)}"
                        width="${moment.width}" height="${moment.height}"
                        loading="lazy" decoding="async" />
@@ -560,8 +589,8 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
           <ol class="steps">
             ${STEPS.map(
               (step, index) => `
-              <li class="step" data-reveal>
-                <span class="step__num">${index + 1}</span>
+              <li class="step" data-step>
+                <span class="step__num" data-step-num>${index + 1}</span>
                 <h3 class="step__title">${esc(step.title)}</h3>
                 <p class="step__text">${esc(step.text)}</p>
               </li>`,
@@ -572,13 +601,13 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
         <section class="landing-section landing-shell" id="start">
           <div class="start-band" data-reveal>
             <div class="start-band__glow" aria-hidden="true"></div>
-            <span class="eyebrow">Start tonight</span>
-            <h2 class="start-band__title">Your next homework is already waiting.</h2>
-            <p class="start-band__text">
+            <span class="eyebrow" data-start-part>Start tonight</span>
+            <h2 class="start-band__title" data-start-part>Your next homework is already waiting.</h2>
+            <p class="start-band__text" data-start-part>
               Create a workspace in under a minute, add one assignment, and see the week arrange
               itself. No installation, no card, nothing to uninstall later.
             </p>
-            <div class="start-band__actions">
+            <div class="start-band__actions" data-start-part>
               <button class="btn btn--primary btn--lg" data-get-started data-magnetic>
                 <span class="btn__spinner"></span>
                 <span class="btn__label">Get Started</span>
@@ -586,7 +615,7 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
               </button>
               <button class="btn btn--ghost btn--lg" data-create-account>Create an account</button>
             </div>
-            <p class="start-band__foot">
+            <p class="start-band__foot" data-start-part>
               Already registered? <button class="link-btn" data-nav-signin>Sign in with your username</button>
             </p>
           </div>
@@ -594,7 +623,7 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
       </main>
 
       <footer class="landing-footer">
-        <div class="landing-shell landing-footer__inner">
+        <div class="landing-shell landing-footer__inner" data-footer>
           <div class="landing-footer__brand">
             ${brandBlock({ tagline: "Student Workspace", size: 30 })}
           </div>
@@ -664,7 +693,19 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
   });
 
   /* ----------------------------------------------------------- animation */
-  if (!prefersReduced()) {
+  const cleanups = [];
+  const reduced = prefersReduced();
+
+  // Page chrome: the scroll rail, the pointer light and the compact nav state.
+  cleanups.push(
+    scrollProgress(page.querySelector("[data-scroll-progress]")),
+    cursorGlow(page.querySelector("[data-cursor-glow]")),
+    observeScrolled(page.querySelector("[data-nav]")),
+  );
+
+  /* Hero — the opening shot: nav drops, headline assembles by character, then
+     the copy, the illustration, the chips and finally the exam card arrive. */
+  if (!reduced) {
     const tl = gsap.timeline({ defaults: { ease: "expo.out" } });
     tl.fromTo("[data-nav]", { y: -18, opacity: 0 }, { y: 0, opacity: 1, duration: 0.7 }, 0);
     tl.fromTo(".hero__copy > .eyebrow", { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.6 }, 0.1);
@@ -691,8 +732,14 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
       { opacity: 1, y: 0, scale: 1, duration: 0.8, stagger: 0.12, ease: "back.out(1.6)" },
       0.9,
     );
+    tl.fromTo(
+      ".hero-card",
+      { opacity: 0, y: 28, rotateX: -10 },
+      { opacity: 1, y: 0, rotateX: 0, duration: 1, transformPerspective: 1000 },
+      0.7,
+    );
 
-    // Slow drift on the floating chips and the orbit illustration.
+    // Idle life: the chips breathe and the orbit illustration turns slowly.
     tweens.push(
       gsap.to(".float-chip--a", { y: -10, duration: 3.6, repeat: -1, yoyo: true, ease: "sine.inOut", delay: 1.6 }),
       gsap.to(".float-chip--b", { y: 8, duration: 4.4, repeat: -1, yoyo: true, ease: "sine.inOut", delay: 1.9 }),
@@ -700,21 +747,96 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
       gsap.to(".hero-art .orbit", { rotate: 6, duration: 14, repeat: -1, yoyo: true, ease: "sine.inOut" }),
     );
   } else {
-    gsap.set(page.querySelectorAll("[data-nav], [data-hero-fade], .hero-art, .float-chip"), {
-      opacity: 1,
-      y: 0,
-    });
+    gsap.set(
+      page.querySelectorAll("[data-nav], [data-hero-fade], .hero-art, .float-chip, .hero-card"),
+      { opacity: 1, y: 0, scale: 1, rotateX: 0, rotate: 0 },
+    );
   }
 
-  // Scroll-triggered reveals for the editorial sections.
+  /* Each section below gets its own entrance, so scrolling never repeats the
+     same move twice. */
+
+  // Showcase — the frame curtain-wipes open and the photo settles back from a
+  // slight zoom; the controls rise afterwards.
+  cleanups.push(maskReveal(page.querySelectorAll("[data-mask]"), { stagger: 0.16 }));
+  cleanups.push(
+    staggerReveal(page.querySelectorAll(".carousel__controls > *"), { y: 14, stagger: 0.08, start: "top 94%" }),
+  );
+
+  // Why — the vertical rail draws itself while the arguments slide in from the
+  // left, one after another.
+  cleanups.push(drawRule(page.querySelector("[data-why-rail]"), { axis: "y", duration: 1.5, start: "top 80%" }));
+  cleanups.push(
+    staggerReveal(page.querySelectorAll("[data-why-point]"), { x: -26, y: 0, stagger: 0.11, start: "top 84%" }),
+  );
+
+  // Audience — chips arrive from the centre outwards, like a seal being stamped.
+  cleanups.push(
+    staggerReveal(page.querySelectorAll("[data-audience-chip]"), {
+      y: 14,
+      scale: 0.92,
+      stagger: 0.055,
+      from: "center",
+      duration: 0.7,
+      start: "top 92%",
+    }),
+  );
+
+  // Features — cards tip up out of the page in 3D, then follow the pointer.
+  cleanups.push(
+    staggerReveal(page.querySelectorAll(".feature-card"), {
+      rotateX: 16,
+      y: 36,
+      stagger: 0.09,
+      start: "top 84%",
+    }),
+  );
+
+  // Steps — a horizontal march, deliberately different from the cards above.
+  cleanups.push(
+    staggerReveal(page.querySelectorAll("[data-step]"), { x: -30, y: 0, stagger: 0.12, start: "top 82%" }),
+  );
+  cleanups.push(
+    staggerReveal(page.querySelectorAll("[data-step-num]"), {
+      scale: 0.55,
+      y: 0,
+      duration: 0.75,
+      stagger: 0.12,
+      start: "top 82%",
+    }),
+  );
+
+  // Closing band — a single confident rise, then the glow breathes.
+  cleanups.push(
+    staggerReveal(page.querySelectorAll("[data-start-part]"), { y: 22, stagger: 0.07, start: "top 80%" }),
+  );
+  cleanups.push(
+    staggerReveal(page.querySelectorAll("[data-footer] > *"), { y: 16, stagger: 0.08, start: "top 96%" }),
+  );
+
+  // Anything not covered by a bespoke group keeps the standard reveal.
   scrollReveal(page.querySelectorAll("[data-reveal]"), { y: 24, stagger: 0.08 });
 
-  page.querySelectorAll("[data-magnetic]").forEach((element) => magnetic(element));
+  // Depth: the halo and the exam card drift at their own speeds on scroll. The
+  // travel is halved on phones, where the hero is a single column and there is
+  // less room to move.
+  const travel = window.matchMedia("(max-width: 860px)").matches ? 34 : 70;
+  cleanups.push(parallax(page.querySelectorAll("[data-parallax]"), { distance: travel }));
+
+  // Pointer-reactive surfaces (desktop, fine pointer only).
+  cleanups.push(tilt(page.querySelectorAll("[data-tilt]"), { max: 6, lift: 8 }));
+
+
+  const magneticStops = Array.from(page.querySelectorAll("[data-magnetic]")).map((element) =>
+    magnetic(element),
+  );
 
   const stopCarousel = setupCarousel(page.querySelector("[data-carousel]"));
 
   return () => {
     stopCarousel();
+    magneticStops.forEach((stop) => stop?.());
+    cleanups.forEach((stop) => stop?.());
     tweens.forEach((tween) => tween.kill());
     killScrollTriggers();
     gsap.killTweensOf(page);

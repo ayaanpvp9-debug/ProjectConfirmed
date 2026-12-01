@@ -342,6 +342,7 @@
 }
 
 .hero-card__foot span[data-state="live"] {
+  animation: dot-pulse 2.4s ease-in-out infinite;
   background: var(--mint);
   box-shadow: 0 0 8px rgba(11, 122, 90, 0.7);
 }
@@ -1392,4 +1393,343 @@ html[data-motion="reduced"] .carousel__slide,
 html[data-motion="reduced"] .carousel__media img {
   transition: none !important;
   transform: none !important;
+}
+
+
+/* ==========================================================================
+   EXPERIENCE LAYER
+   Motion chrome, pointer-reactive surfaces and the per-section entrances.
+   Every effect here is transform/opacity only and is switched off by the
+   [data-motion="reduced"] rules at the bottom of this file.
+   ========================================================================== */
+
+/* ------------------------------------------------------ scroll + pointer */
+.scroll-progress {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline: 0;
+  height: 2px;
+  z-index: 60;
+  pointer-events: none;
+  background: rgba(15, 23, 42, 0.05);
+}
+
+.scroll-progress__fill {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform: scaleX(0.001);
+  transform-origin: 0% 50%;
+  background: linear-gradient(90deg, var(--blue), #6b52e8 52%, var(--violet) 76%, var(--cyan));
+  box-shadow: 0 0 10px rgba(56, 97, 232, 0.45);
+}
+
+.cursor-glow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(56, 97, 232, 0.16),
+    rgba(122, 63, 240, 0.08) 44%,
+    transparent 68%
+  );
+  transform: translate3d(-999px, -999px, 0);
+  will-change: transform, opacity;
+}
+
+/* ------------------------------------------------------------- navigation */
+.landing-nav {
+  transition: padding 0.45s var(--ease-out), background 0.45s ease, box-shadow 0.45s ease,
+    border-color 0.45s ease;
+}
+
+.landing-nav[data-scrolled="true"] {
+  padding-block: 0.45rem;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(255, 255, 255, 0.84));
+  border-bottom-color: rgba(15, 23, 42, 0.09);
+  box-shadow: 0 14px 34px -26px rgba(15, 23, 42, 0.55);
+}
+
+.landing-nav__links a::after {
+  height: 2px;
+  border-radius: 2px;
+  box-shadow: 0 0 8px rgba(56, 97, 232, 0.45);
+}
+
+/* ------------------------------------------------------------- the hero */
+.hero-art {
+  will-change: transform, opacity;
+}
+
+.hero-art__halo {
+  will-change: transform;
+}
+
+.hero-card {
+  --mx: 50%;
+  --my: 50%;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: box-shadow 0.5s var(--ease-out);
+}
+
+.hero-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  background: radial-gradient(
+    240px circle at var(--mx) var(--my),
+    rgba(56, 97, 232, 0.1),
+    transparent 72%
+  );
+}
+
+.hero-card[data-pointer="on"]::after {
+  opacity: 1;
+}
+
+/* --------------------------------------------------------- feature cards */
+.feature-card {
+  --mx: 50%;
+  --my: 50%;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.feature-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  background: radial-gradient(
+    280px circle at var(--mx) var(--my),
+    rgba(255, 255, 255, 0.85),
+    transparent 68%
+  );
+}
+
+.feature-card[data-pointer="on"]::before {
+  opacity: 0.5;
+}
+
+.feature-card__icon {
+  transition: transform 0.5s var(--ease-out), box-shadow 0.5s ease;
+}
+
+.feature-card:hover .feature-card__icon {
+  transform: translateY(-2px) scale(1.06);
+  box-shadow: 0 10px 24px -14px var(--tone, rgba(56, 97, 232, 0.6));
+}
+
+.feature-card__title {
+  transition: color 0.3s ease;
+}
+
+/* ------------------------------------------------------------- the why rail */
+.why__list {
+  position: relative;
+}
+
+.why__rail {
+  position: absolute;
+  top: 0.4rem;
+  bottom: 2.5rem;
+  left: -0.85rem;
+  width: 1px;
+  transform-origin: 50% 0%;
+  background: linear-gradient(
+    180deg,
+    rgba(56, 97, 232, 0.55),
+    rgba(122, 63, 240, 0.3) 55%,
+    rgba(15, 118, 110, 0.18) 85%,
+    transparent
+  );
+}
+
+.why__points li {
+  transition: border-color 0.35s ease, transform 0.45s var(--ease-out), background 0.35s ease;
+}
+
+.why__points li:hover {
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: var(--shadow-sm, 0 10px 26px -22px rgba(15, 23, 42, 0.5));
+}
+
+.why__num {
+  transition: color 0.3s ease, opacity 0.3s ease, transform 0.4s var(--ease-out);
+}
+
+.why__points li:hover .why__num {
+  opacity: 1;
+  transform: translateY(-1px);
+}
+
+/* ---------------------------------------------------------- photo strip */
+.moment__media {
+  will-change: clip-path;
+}
+
+.moment {
+  transition: transform 0.55s var(--ease-out);
+}
+
+.moment:hover {
+  transform: translateY(-4px);
+}
+
+.moment figcaption {
+  transition: transform 0.5s var(--ease-out);
+}
+
+.moment__label {
+  position: relative;
+  padding-inline-start: 0;
+  transition: color 0.35s ease;
+}
+
+.moment:hover .moment__label {
+  color: var(--blue-soft);
+}
+
+/* ------------------------------------------------------------- the steps */
+.step {
+  transition: transform 0.5s var(--ease-out), border-color 0.4s ease, box-shadow 0.5s ease,
+    background 0.4s ease;
+}
+
+.step:hover {
+  transform: translateY(-4px);
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: var(--shadow-md);
+}
+
+.step__num {
+  transition: box-shadow 0.4s ease, background 0.4s ease, color 0.4s ease;
+}
+
+.step:hover .step__num {
+  background: rgba(56, 97, 232, 0.18);
+  box-shadow: 0 0 0 5px rgba(56, 97, 232, 0.08);
+  color: var(--blue);
+}
+
+/* ----------------------------------------------------- the closing band */
+.start-band::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0.85;
+  background: linear-gradient(
+    115deg,
+    transparent 26%,
+    rgba(56, 97, 232, 0.1) 42%,
+    rgba(122, 63, 240, 0.12) 56%,
+    transparent 72%
+  );
+  background-size: 260% 100%;
+  animation: band-sweep 11s ease-in-out infinite;
+}
+
+@keyframes dot-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 8px rgba(11, 122, 90, 0.7);
+  }
+  50% {
+    box-shadow: 0 0 8px rgba(11, 122, 90, 0.7), 0 0 0 5px rgba(11, 122, 90, 0);
+  }
+}
+
+@keyframes band-sweep {
+  0%,
+  100% {
+    background-position: 140% 50%;
+  }
+  50% {
+    background-position: -30% 50%;
+  }
+}
+
+.start-band__glow {
+  animation: band-breathe 7s ease-in-out infinite;
+}
+
+@keyframes band-breathe {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.06);
+  }
+}
+
+/* --------------------------------------------------------------- footer */
+.landing-footer__links a,
+.landing-footer__links .link-btn {
+  transition: color 0.3s ease, transform 0.3s var(--ease-out);
+}
+
+.landing-footer__links a:hover,
+.landing-footer__links .link-btn:hover {
+  transform: translateY(-1px);
+}
+
+/* ------------------------------------------------- reduced-motion overrides */
+html[data-motion="reduced"] .cursor-glow,
+html[data-motion="reduced"] .scroll-progress {
+  display: none;
+}
+
+html[data-motion="reduced"] .feature-card::before,
+html[data-motion="reduced"] .hero-card::after {
+  display: none;
+}
+
+html[data-motion="reduced"] .start-band::before,
+html[data-motion="reduced"] .start-band__glow,
+html[data-motion="reduced"] .hero-card__foot span[data-state="live"] {
+  animation: none;
+}
+
+html[data-motion="reduced"] .moment,
+html[data-motion="reduced"] .step,
+html[data-motion="reduced"] .why__points li {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .start-band::before,
+  .start-band__glow,
+  .scroll-progress__fill {
+    animation: none;
+  }
+}
+
+@media (max-width: 860px) {
+  .why__rail {
+    display: none;
+  }
+
+  .cursor-glow {
+    display: none;
+  }
 }

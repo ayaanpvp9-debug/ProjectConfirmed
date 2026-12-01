@@ -294,6 +294,27 @@ asks to create something.
 
 ## 10. Design & accessibility notes
 
+### Motion system
+
+Every animation goes through `src/lib/motion.js`, so the reduced-motion switch (system setting,
+or Settings → Reduce motion) turns all of it off in one place. Each screen has its own entrance
+language rather than one repeatable fade:
+
+| Surface | Motion |
+| --- | --- |
+| Landing hero | headline assembles character by character, illustration rises, chips pop in, exam card tips up; halo and card parallax on scroll |
+| Landing sections | curtain-wipe image masks (carousel, photo strip), 3D card tips (features), left-slide arguments with a drawing rail (why), horizontal march (steps), centre-out chips (audience) |
+| Landing chrome | scroll-progress rail, pointer light, compact sticky nav, pointer-reactive card tilt with a spotlight |
+| Auth | title reveal, orbiting illustration that follows the pointer, sliding tab pill, animated strength meter |
+| Workspace | per-view entrance stagger, count-up numbers, animated charts and bars, FLIP re-ordering when homework is filtered |
+| Feedback | button sheen and press depth, magnetic primary buttons, toast/modal spring, shimmer skeletons |
+
+Only `transform`, `opacity` and `clip-path` are animated, everything heavy is limited to the
+pointer-fine breakpoint, and no animation blocks navigation.
+
+### Accessibility
+
+
 * Three typefaces (Sora display, Inter UI, JetBrains Mono numerals), deep-navy atmosphere with
   aurora gradients, a fine grid, noise and a vignette — **no particles or 3D**.
 * Motion is purposeful: character reveals, FLIP re-ordering, counters, ring drawing, staggered

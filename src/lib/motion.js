@@ -315,6 +315,341 @@ export function scrollReveal(targets, { y = 26, stagger = 0.07, start = "top 92%
   ScrollTrigger.refresh();
 }
 
+/* ------------------------------------------------------------------ presence */
+/**
+ * Thin progress rail driven by the window scroll. Writes a transform only, so it
+ * costs one compositor property per frame.
+ */
+export function scrollProgress(element) {
+  if (!element) return () => {};
+  const setScale = gsap.quickSetter(element, "scaleX");
+  let frame = 0;
+
+  const paint = () => {
+    frame = 0;
+    const doc = document.documentElement;
+    const max = doc.scrollHeight - window.innerHeight;
+    const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    setScale(ratio || 0.001);
+  };
+
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(paint);
+  };
+
+  paint();
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule);
+
+  return () => {
+    cancelAnimationFrame(frame);
+    window.removeEventListener("scroll", schedule);
+    window.removeEventListener("resize", schedule);
+  };
+}
+
+/**
+ * A soft light that trails the pointer. Desktop pointers only, and it never
+ * intercepts clicks — it is a decorative layer sitting behind the content.
+ */
+export function cursorGlow(layer, { duration = 0.55, size = 360 } = {}) {
+  if (!layer) return () => {};
+  const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+  if (prefersReduced() || !fine.matches) return () => {};
+
+  layer.style.width = `${size}px`;
+  layer.style.height = `${size}px`;
+  const xTo = gsap.quickTo(layer, "x", { duration, ease: "power3.out" });
+  const yTo = gsap.quickTo(layer, "y", { duration, ease: "power3.out" });
+  let visible = false;
+
+  const onMove = (event) => {
+    if (!visible) {
+      visible = true;
+      gsap.to(layer, { opacity: 1, duration: 0.6, ease: "power2.out" });
+    }
+    xTo(event.clientX - size / 2);
+    yTo(event.clientY - size / 2);
+  };
+  const onLeave = () => {
+    visible = false;
+    gsap.to(layer, { opacity: 0, duration: 0.4 });
+  };
+
+  window.addEventListener("pointermove", onMove, { passive: true });
+  document.addEventListener("pointerleave", onLeave);
+
+  return () => {
+    window.removeEventListener("pointermove", onMove);
+    document.removeEventListener("pointerleave", onLeave);
+    gsap.killTweensOf(layer);
+  };
+}
+
+/* ------------------------------------------------------------------- 3D tilt */
+/**
+ * Pointer-reactive card tilt with a spotlight coordinate published as CSS
+ * variables (--mx / --my) for the highlight gradient in the stylesheet.
+ */
+export function tilt(elements, { max = 6, lift = 6, scale = 1.012 } = {}) {
+  const list = Array.from(elements ?? []);
+  if (!list.length || prefersReduced()) return () => {};
+  const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+  if (!fine.matches) return () => {};
+
+  const teardowns = list.map((element) => {
+    const rx = gsap.quickTo(element, "rotationX", { duration: 0.5, ease: "power3.out" });
+    const ry = gsap.quickTo(element, "rotationY", { duration: 0.5, ease: "power3.out" });
+    const mx = gsap.quickSetter(element, "--mx", "%");
+    const my = gsap.quickSetter(element, "--my", "%");
+
+    const onMove = (event) => {
+      const rect = element.getBoundingClientRect();
+      const px = (event.clientX - rect.left) / rect.width;
+      const py = (event.clientY - rect.top) / rect.height;
+      mx(px * 100);
+      my(py * 100);
+      ry((px - 0.5) * max * 2);
+      rx((0.5 - py) * max * 2);
+    };
+    const onEnter = () => {
+      element.dataset.pointer = "on";
+      gsap.to(element, { scale, duration: 0.45, ease: "power3.out" });
+    };
+    const onLeave = () => {
+      element.dataset.pointer = "off";
+      rx(0);
+      ry(0);
+      gsap.to(element, { scale: 1, duration: 0.6, ease: "power3.out" });
+    };
+
+    element.addEventListener("pointermove", onMove);
+    element.addEventListener("pointerenter", onEnter);
+    element.addEventListener("pointerleave", onLeave);
+    element.style.setProperty("--lift", `${lift}px`);
+
+    return () => {
+      element.removeEventListener("pointermove", onMove);
+      element.removeEventListener("pointerenter", onEnter);
+      element.removeEventListener("pointerleave", onLeave);
+      gsap.killTweensOf(element);
+    };
+  });
+
+  return () => teardowns.forEach((fn) => fn());
+}
+
+/* ---------------------------------------------------------------- parallax */
+/** Runs `callback` once, as soon as the element is on screen (or right away). */
+function whenInView(element, callback, { threshold = 0.08, margin = "-4% 0px" } = {}) {
+  if (!element) return () => {};
+
+  const rect = element.getBoundingClientRect();
+  const viewport = window.innerHeight || 0;
+  const alreadyVisible = rect.top < viewport * 0.94 && rect.bottom > 0;
+
+  if (alreadyVisible || typeof IntersectionObserver !== "function") {
+    callback();
+    return () => {};
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      callback();
+    },
+    { threshold, rootMargin: margin },
+  );
+  observer.observe(element);
+  return () => observer.disconnect();
+}
+
+/**
+ * Gentle depth: the element drifts as its section crosses the viewport.
+ * `distance` is the total travel in pixels across the full scroll range.
+ *
+ * A single rAF-throttled scroll handler drives every parallax element, which is
+ * far cheaper than one scroll listener (or one ScrollTrigger) each.
+ */
+export function parallax(elements, { distance = 60 } = {}) {
+  const list = Array.from(elements ?? []);
+  if (!list.length || prefersReduced()) return () => {};
+
+  const setters = list.map((element) => gsap.quickSetter(element, "y", "px"));
+  let frame = 0;
+
+  const paint = () => {
+    frame = 0;
+    const viewport = window.innerHeight || 1;
+    list.forEach((element, index) => {
+      const rect = element.getBoundingClientRect();
+      const progress = Math.min(1, Math.max(0, (viewport - rect.top) / (viewport + rect.height)));
+      setters[index]((progress - 0.5) * -distance);
+    });
+  };
+
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(paint);
+  };
+
+  paint();
+  window.addEventListener("scroll", schedule, { passive: true });
+  window.addEventListener("resize", schedule);
+
+  return () => {
+    cancelAnimationFrame(frame);
+    window.removeEventListener("scroll", schedule);
+    window.removeEventListener("resize", schedule);
+    list.forEach((element) => gsap.killTweensOf(element));
+  };
+}
+
+/* ------------------------------------------------------------- masked reveal */
+/**
+ * Editorial image reveal: the frame wipes open while the picture inside settles
+ * back from a slight zoom. Used for the carousel and the photo strip.
+ */
+export function maskReveal(elements, { stagger = 0.12, duration = 1.1, zoom = 1.14 } = {}) {
+  const list = Array.from(elements ?? []);
+  if (!list.length) return () => {};
+
+  if (prefersReduced()) {
+    gsap.set(list, { opacity: 1, clipPath: "inset(0% 0% 0% 0%)" });
+    return () => {};
+  }
+
+  gsap.set(list, { clipPath: "inset(0% 0% 100% 0%)" });
+
+  const stops = list.map((element, index) =>
+    whenInView(element, () => {
+      gsap
+        .timeline({ delay: index * stagger * 0.3 })
+        .to(element, { clipPath: "inset(0% 0% 0% 0%)", duration, ease: "expo.out" })
+        .fromTo(
+          element.querySelectorAll("img"),
+          { scale: zoom },
+          { scale: 1, duration: duration + 0.4, ease: "expo.out" },
+          0,
+        );
+    }),
+  );
+
+  return () => stops.forEach((stop) => stop());
+}
+
+/* ------------------------------------------------------------ stagger groups */
+/**
+ * One choreographed entrance per section, played once when the group first
+ * reaches the viewport. Each section passes its own timing so no two sections
+ * move the same way.
+ */
+export function staggerReveal(
+  elements,
+  {
+    y = 28,
+    x = 0,
+    scale = 1,
+    rotateX = 0,
+    stagger = 0.08,
+    duration = 0.9,
+    delay = 0,
+    from = "start",
+    start = "top 86%",
+    trigger = null,
+  } = {},
+) {
+  const list = Array.from(elements ?? []);
+  if (!list.length) return () => {};
+
+  if (prefersReduced()) {
+    gsap.set(list, { opacity: 1, x: 0, y: 0, scale: 1, rotateX: 0, clearProps: "transform" });
+    return () => {};
+  }
+
+  const host = trigger ?? list[0].parentElement ?? list[0];
+  gsap.set(list, { opacity: 0, y, x, scale, rotateX });
+
+  // `start: "top 86%"` maps onto an observer root margin of the same size.
+  const offset = Number.parseFloat(String(start).split(" ")[1]) || 86;
+  const margin = `0px 0px -${Math.max(0, 100 - offset)}% 0px`;
+
+  const stop = whenInView(
+    host,
+    () => {
+      gsap.to(list, {
+        opacity: 1,
+        x: 0,
+        y: 0,
+        scale: 1,
+        rotateX: 0,
+        duration,
+        delay,
+        stagger: { each: stagger, from },
+        ease: "expo.out",
+        clearProps: "transform",
+        onComplete: () => gsap.set(list, { transformPerspective: "none" }),
+      });
+    },
+    { threshold: 0.05, margin },
+  );
+
+  return stop;
+}
+
+/**
+ * Grow a decorative connector/rail from nothing as its section arrives.
+ * Uses an IntersectionObserver rather than a ScrollTrigger: the rail is pure
+ * decoration, so it should never be able to disturb layout-linked triggers.
+ */
+export function drawRule(element, { axis = "y", duration = 1.1 } = {}) {
+  if (!element) return () => {};
+  const key = axis === "y" ? "scaleY" : "scaleX";
+
+  if (prefersReduced()) {
+    gsap.set(element, { [key]: 1 });
+    return () => {};
+  }
+
+  gsap.set(element, { [key]: 0 });
+
+  if (typeof IntersectionObserver !== "function") {
+    gsap.set(element, { [key]: 1 });
+    return () => {};
+  }
+
+  const observer = new IntersectionObserver(
+    (entries) => {
+      if (!entries.some((entry) => entry.isIntersecting)) return;
+      observer.disconnect();
+      gsap.to(element, { [key]: 1, duration, ease: "expo.out" });
+    },
+    { threshold: 0.15 },
+  );
+  observer.observe(element.parentElement ?? element);
+
+  return () => observer.disconnect();
+}
+
+/** Swap a sticky header into its compact, elevated state once the page moves. */
+export function observeScrolled(element, { threshold = 18, attribute = "data-scrolled" } = {}) {
+  if (!element) return () => {};
+  let frame = 0;
+  const paint = () => {
+    frame = 0;
+    element.setAttribute(attribute, window.scrollY > threshold ? "true" : "false");
+  };
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(paint);
+  };
+  paint();
+  window.addEventListener("scroll", schedule, { passive: true });
+  return () => {
+    cancelAnimationFrame(frame);
+    window.removeEventListener("scroll", schedule);
+  };
+}
+
 /* ---------------------------------------------------------------- transitions */
 /** Entrance choreography used whenever a workspace view mounts. */
 export function enterView(root) {
