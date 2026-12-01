@@ -368,8 +368,8 @@ grid of feature cards.
   photos in the "why" collage.
 
 **Structure** (inside `renderLanding(root, { signedIn, onGetStarted, onSignIn, onCreateAccount })`):
-`nav → hero (+ working dashboard mock) → subject conveyor belt → story → five feature rows → product tour →
-notebook studio → carousel → how it works → reasons → closing band → footer`.
+`nav → hero (+ working dashboard mock) → subject conveyor belt → carousel → the real-desk band → story →
+five feature rows → product tour → notebook studio → how it works → reasons → closing band → footer`.
 
 - `dashboardMock()` builds the hero product shot in markup: rail, greeting, three stat tiles, a
   seven-bar score chart and a "today" list. `noteFloat()` / `testFloat()` are the two cards that drift
@@ -730,7 +730,8 @@ via CSS gradients), prose/table/task-list typography, save-pill states, the find
 dialogs. Imported by the view, so it only downloads when notebooks are opened.
 
 #### `landing.css` — the public page (≈3000 lines)
-Warm paper surfaces, nav, hero (headline, accent, dashboard mock, floating cards), the subject marquee,
+Warm paper surfaces, nav, hero (stacked headline faces, dashboard mock, floating cards), the subject conveyor belt,
+the real-desk photograph band,
 story, feature rows and their product surfaces, the product tour, the notebook studio, the carousel,
 how-it-works, reasons + collage, the closing band and the footer — with breakpoints at 1080 / 960 / 720 /
 480 px.

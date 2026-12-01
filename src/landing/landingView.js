@@ -315,6 +315,42 @@ const SKETCHES = [
   { id: "calculator", side: "right", at: "15%", top: "86%", size: 34, rot: 8 },
 ];
 
+/**
+ * The headline is written once per typeface and the copies are stacked in the
+ * same grid cell, so changing voice is only a visibility toggle: no text is
+ * re-shaped, nothing reflows, and the page cannot jitter while it happens.
+ * The hidden copies are `visibility: hidden`, which also keeps them out of the
+ * accessibility tree — exactly one copy of the heading is ever announced.
+ */
+const HERO_FACES = [
+  "display",
+  "serif",
+  "mono",
+  "light",
+  "playfair",
+  "dm",
+  "hand",
+  "grotesk",
+  "garamond",
+];
+
+const heroLine = ({ text, base, accent = false }) => {
+  const copies = HERO_FACES.map((face) => {
+    const isBase = face === base;
+    const classes = ["hero__face", accent ? "hero__accent" : "", isBase ? "is-on" : ""]
+      .filter(Boolean)
+      .join(" ");
+    const marker = isBase
+      ? accent
+        ? " data-hero-accent data-hero-base"
+        : " data-hero-line data-hero-base"
+      : "";
+    return `<span class="${classes}" data-hero-face="${face}"${marker}>${text}</span>`;
+  }).join("");
+
+  return `<span class="hero__line hero__line--stack">${copies}</span>`;
+};
+
 const heroSketches = () => `
   <span class="hero__sketches" aria-hidden="true">
     ${SKETCHES.map(
@@ -676,25 +712,12 @@ function setupCarousel(carousel) {
  * through 0 opacity for the swap so the re-centring is never seen as a jump.
  */
 function setupAccentCycle(page) {
-  // Both lines of the headline change voice together, so the sentence reads as
-  // one thing being re-written rather than two things flickering out of step.
-  const targets = [
-    page.querySelector("[data-hero-line]"),
-    page.querySelector("[data-hero-accent]"),
-  ].filter(Boolean);
-  if (!targets.length) return () => {};
+  // Every face is already on the page, stacked in the same grid cell. Switching
+  // is a class toggle on two short spans — no re-shaping, no reflow, no jank.
+  const faces = Array.from(page.querySelectorAll("[data-hero-face]"));
+  if (faces.length < 2) return () => {};
 
-  const faces = [
-    "serif",
-    "display",
-    "mono",
-    "light",
-    "playfair",
-    "dm",
-    "hand",
-    "grotesk",
-    "garamond",
-  ];
+  const names = HERO_FACES;
   const SWAP_MS = 500;
 
   let current = -1;
@@ -702,14 +725,19 @@ function setupAccentCycle(page) {
   let starter = 0;
   let alive = true;
 
+  const paint = (name) => {
+    faces.forEach((face) => {
+      const on = face.dataset.heroFace === name;
+      if (face.classList.contains("is-on") !== on) face.classList.toggle("is-on", on);
+    });
+  };
+
   const swap = () => {
     if (!alive || document.hidden) return;
     let next = current;
-    while (next === current) next = Math.floor(Math.random() * faces.length);
+    while (next === current) next = Math.floor(Math.random() * names.length);
     current = next;
-    targets.forEach((target) => {
-      target.dataset.face = faces[next];
-    });
+    paint(names[current]);
   };
 
   // Let the hero intro settle before the line starts changing.
@@ -721,8 +749,8 @@ function setupAccentCycle(page) {
     alive = false;
     window.clearTimeout(starter);
     window.clearInterval(ticker);
-    targets.forEach((target) => {
-      delete target.dataset.face;
+    faces.forEach((face) => {
+      face.classList.toggle("is-on", face.hasAttribute("data-hero-base"));
     });
   };
 }
@@ -995,8 +1023,8 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
           ${heroSketches()}
           <span class="eyebrow hero__eyebrow" data-hero-fade>For school students · Class 1–12</span>
           <h1 class="hero__title" id="hero-title">
-            <span class="hero__line"><span data-hero-line>Your whole school year,</span></span>
-            <span class="hero__line"><span class="hero__accent" data-hero-accent>in one calm place.</span></span>
+            ${heroLine({ text: "Your whole school year,", base: "display" })}
+            ${heroLine({ text: "in one calm place.", base: "serif", accent: true })}
           </h1>
           <p class="hero__lede" data-hero-fade>
             Homework, the week's plan, NCERT chapters and five-subject mock tests — plus a notebook
@@ -1096,6 +1124,30 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
               </div>
               <span class="carousel__count mono" data-count aria-hidden="true">01 / ${String(SLIDES.length).padStart(2, "0")}</span>
             </div>
+          </div>
+        </section>
+
+        <section class="landing-section landing-shell desk" aria-labelledby="desk-title">
+          <figure class="desk__shot" data-mask>
+            <img src="/images/moment-home-desk.jpg"
+                 alt="A student writing in an open notebook at a wooden desk, with a stack of school notebooks and a pouch of pens beside him"
+                 width="1000" height="1326" loading="lazy" decoding="async" />
+            <figcaption class="desk__tag mono">A real Tuesday</figcaption>
+          </figure>
+          <div class="desk__copy">
+            <span class="eyebrow" data-reveal>From a real desk</span>
+            <h2 class="landing-h2" id="desk-title" data-reveal>The paper stays. The scrambling goes.</h2>
+            <p class="landing-p" data-reveal>
+              Seven subjects, one wooden table, and a pen pouch that has seen better days. Academia
+              was built around exactly this desk: a notebook that keeps what you write, a homework
+              list that already knows what is due tomorrow, and a week that does not need a second
+              app to make sense.
+            </p>
+            <ul class="desk__points" data-reveal>
+              <li>Notebooks that save every word as you type</li>
+              <li>Homework with deadlines you can actually see</li>
+              <li>Practice papers, marked honestly</li>
+            </ul>
           </div>
         </section>
 
