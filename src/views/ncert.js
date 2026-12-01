@@ -7,6 +7,7 @@ import { icon } from "../lib/icons.js";
 import { esc, debounce, subjectTone } from "../lib/dom.js";
 import { gsap, prefersReduced, magnetic, scrollReveal, killScrollTriggers } from "../lib/motion.js";
 import { pageHead, emptyState } from "./_shared.js";
+import { ncertLinks } from "../lib/ncert.js";
 
 export async function render(root, ctx) {
   let classes = [];
@@ -35,7 +36,7 @@ export async function render(root, ctx) {
               ${icon("Search", { size: 14 })}
               <input type="search" placeholder="Search textbooks…" data-search aria-label="Search textbooks" />
             </label>
-            <a class="btn btn--sm" href="https://ncert.nic.in/textbook.php" target="_blank" rel="noopener noreferrer">
+            <a class="btn btn--sm" href="https://ncert.nic.in/textbooks.php" target="_blank" rel="noopener noreferrer">
               ${icon("ExternalLink", { size: 14 })}<span class="btn__label">ncert.nic.in</span>
             </a>
           </div>
@@ -44,7 +45,7 @@ export async function render(root, ctx) {
         <div class="book-grid" data-books></div>
         <p class="verify-note">
           ${icon("CheckCheck", { size: 12 })}
-          Textbook links point directly to NCERT's official textbook pages · managed in the ncert_books table
+          Every link opens NCERT's own PDF straight from ncert.nic.in — nothing is copied or re-hosted
         </p>
       </div>
     </div>
@@ -61,7 +62,7 @@ export async function render(root, ctx) {
     supabase.from("ncert_classes").select("id, class_number, display_name, tagline, accent").order("class_number"),
     supabase
       .from("ncert_books")
-      .select("id, class_id, title, subject, language, book_code, official_url, download_url, display_order")
+      .select("*")
       .order("display_order"),
   ]);
 
@@ -140,6 +141,59 @@ export async function render(root, ctx) {
     });
   }
 
+  /**
+   * One textbook. NCERT serves books as a flat folder of PDFs — there is no
+   * per-book page and no complete-book file any more — so "Read" opens chapter 1
+   * and "Chapters" unfolds every chapter, each of which can be saved from the
+   * browser's PDF viewer. Every URL comes from ncertLinks(), never from the
+   * stored `textbook.php?…` value, which now just lands on the home page.
+   */
+  function bookCard(book) {
+    const links = ncertLinks(book);
+    const chapters = links.chapters
+      ? Array.from(
+          { length: links.chapters },
+          (_, index) =>
+            `<a class="chapter-chip" href="${links.chapter(index + 1)}" target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Chapter ${index + 1} of ${esc(book.title)}">${index + 1}</a>`,
+        ).join("")
+      : "";
+
+    return `
+        <article class="book-card" data-book="${book.id}">
+          <span class="book-card__spine"></span>
+          <h4 class="book-card__title">
+            <a class="book-card__link" href="${links.first}" target="_blank" rel="noopener noreferrer">${esc(book.title)}</a>
+          </h4>
+          <div class="book-card__meta">
+            <span class="subject-chip" data-tone="${subjectTone(book.subject)}">${esc(book.subject)}</span>
+            <span class="badge">${esc(book.language)}</span>
+            ${links.chapters ? `<span class="badge">${links.chapters} ch</span>` : ""}
+          </div>
+          <div class="book-card__actions">
+            <a class="btn btn--sm" href="${links.first}" target="_blank" rel="noopener noreferrer"
+               aria-label="Read ${esc(book.title)} on ncert.nic.in">
+              ${icon("BookOpen", { size: 14 })}<span class="btn__label">Read</span>
+            </a>
+            <button class="btn btn--sm" type="button" data-open-book aria-expanded="false"
+                    aria-controls="chapters-${book.id}">
+              ${icon("Layers", { size: 14 })}<span class="btn__label">Chapters${links.chapters ? ` (${links.chapters})` : ""}</span>
+            </button>
+          </div>
+          <div class="book-card__chapters" id="chapters-${book.id}" hidden>
+            <a class="chapter-link" href="${links.cover}" target="_blank" rel="noopener noreferrer">
+              ${icon("FileText", { size: 12 })}<span>Cover, contents &amp; foreword (PDF)</span>
+            </a>
+            ${chapters}
+            <p class="chapter-note">
+              ${icon("Download", { size: 11 })}
+              <span>NCERT publishes this book chapter by chapter — open a chapter PDF to read or save it.</span>
+            </p>
+          </div>
+        </article>`;
+  }
+
   function renderBooks() {
     const klass = classes.find((c) => c.class_number === selected);
     const all = classBooks();
@@ -150,38 +204,7 @@ export async function render(root, ctx) {
     if (q) list = list.filter((b) => `${b.title} ${b.subject}`.toLowerCase().includes(q));
 
     booksHost.innerHTML = list.length
-      ? list
-          .map(
-            (book) => `
-        <article class="book-card" data-book="${book.id}">
-          <span class="book-card__spine"></span>
-          <h4 class="book-card__title">${esc(book.title)}</h4>
-          <div class="book-card__meta">
-            <span class="subject-chip" data-tone="${subjectTone(book.subject)}">${esc(book.subject)}</span>
-            <span class="badge">${esc(book.language)}</span>
-          </div>
-          <div class="book-card__actions">
-            <a class="btn btn--sm" href="${esc(book.official_url)}" target="_blank" rel="noopener noreferrer">
-              ${icon("BookOpen", { size: 14 })}<span class="btn__label">Open</span>
-            </a>
-            ${
-              book.download_url
-                ? `<a class="btn btn--sm" href="${esc(book.download_url)}" target="_blank" rel="noopener noreferrer"
-                      aria-label="Download ${esc(book.title)}">
-                    ${icon("Download", { size: 14 })}<span class="btn__label">Download</span>
-                  </a>`
-                : ""
-            }
-          </div>
-          ${
-            book.official_url
-              ? `<a class="book-card__hit" href="${esc(book.official_url)}" target="_blank"
-                    rel="noopener noreferrer" tabindex="-1" aria-hidden="true"></a>`
-              : ""
-          }
-        </article>`,
-          )
-          .join("")
+      ? list.map((book) => bookCard(book)).join("")
       : emptyState({
           iconName: "Search",
           title: "No textbooks match",
@@ -192,6 +215,25 @@ export async function render(root, ctx) {
       card.addEventListener("pointerenter", () => {
         if (prefersReduced()) return;
         gsap.to(card.querySelector(".book-card__spine"), { scaleY: 1, duration: 0.4, ease: "power3.out" });
+      });
+
+      const toggle = card.querySelector("[data-open-book]");
+      const drawer = card.querySelector(".book-card__chapters");
+      if (!toggle || !drawer) return;
+
+      const setOpen = (open) => {
+        toggle.setAttribute("aria-expanded", String(open));
+        drawer.hidden = !open;
+        card.classList.toggle("is-open", open);
+      };
+
+      toggle.addEventListener("click", () => setOpen(drawer.hidden));
+
+      // Clicking the card body does the same thing, unless the click landed on a
+      // real link or button.
+      card.addEventListener("click", (event) => {
+        if (event.target.closest("a, button")) return;
+        setOpen(drawer.hidden);
       });
     });
 

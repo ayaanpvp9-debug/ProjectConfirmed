@@ -576,9 +576,14 @@ State: `tasks` (array), `filter`, `sort`, `query`.
 - Loads `ncert_classes` and `ncert_books` in parallel (public read-only data).
 - `renderRail()` — Class 1…12 tiles with book counts; clicking one filters instantly.
 - `renderSubjectBar()` — subject chips for that class.
-- `renderBooks()` — cover-styled cards using `book_code`, subject, language; **Open** and
-  **Download** buttons link to the official `ncert.nic.in` URLs (opened with
-  `target="_blank" rel="noopener noreferrer"`).
+- `renderBooks()` — cover-styled cards using `book_code`, subject, language. **Read** opens
+  chapter 1 and **Chapters (n)** unfolds a drawer of every chapter PDF plus the cover/contents
+  file, all opened with `target="_blank" rel="noopener noreferrer"`.
+- Links are built by `src/lib/ncert.js`, never taken from the row: NCERT retired both the
+  per-book page (`textbook.php?<code>…` now just lands on the home page) and the single-file
+  `dd.zip` complete book, so the flat PDF folder is the only thing left that resolves —
+  `<code>ps.pdf`, `<code>01.pdf` … `<code>NN.pdf`. The chapter count comes from the `chapters`
+  column when the schema has it, otherwise from the old URL, so existing rows keep working.
 - A pointer-move tilt effect on the cards (fine pointers only).
 - No writes at all — this view is read-only.
 
@@ -758,7 +763,8 @@ and `[data-reveal]` targets.
 5. **`study_sessions`** — title, subject, `scheduled_at`, duration (minutes), notes, completed, with
    the same activity trigger.
 6. **`ncert_classes` / `ncert_books`** — public catalogue. Classes 1–12; each book keeps its
-   official `ncert.nic.in` URL and an optional download URL.
+   `book_code`, `chapters` count and a working `ncert.nic.in` PDF URL (the app derives the
+   per-chapter links from the code, so a stale row cannot leave a card unclickable).
 7. **`mock_subjects` / `mock_tests` / `mock_questions`** — five subjects, tests with a duration and
    difficulty, questions with `option_a…d` and `correct_option` (+ `explanation`).
 8. **`test_attempts` / `test_answers`** — one attempt row per paper (unique index allows only one

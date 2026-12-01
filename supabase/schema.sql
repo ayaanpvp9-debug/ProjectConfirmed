@@ -248,11 +248,16 @@ create table if not exists public.ncert_books (
   subject      text not null,
   language     text not null default 'English',
   book_code    text,
+  chapters     smallint check (chapters is null or chapters between 1 and 60),
   official_url text not null check (official_url like 'https://ncert.nic.in/%'),
   download_url text check (download_url is null or download_url like 'https://ncert.nic.in/%'),
   display_order smallint not null default 0,
   created_at   timestamptz not null default now()
 );
+
+-- Added after the first release; harmless to re-run.
+alter table public.ncert_books add column if not exists chapters smallint
+  check (chapters is null or chapters between 1 and 60);
 
 create index if not exists ncert_books_class_idx on public.ncert_books (class_id, display_order);
 

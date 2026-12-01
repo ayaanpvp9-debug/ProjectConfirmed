@@ -106,20 +106,26 @@ with book_seed (class_number, subject, title, code, chapters) as (
     (12,'Chemistry','Chemistry Part II','lech2',8),
     (12,'Biology','Biology 12','lebo1',16)
 )
-insert into public.ncert_books (class_id, subject, title, language, book_code, official_url, download_url, display_order)
+-- NCERT no longer serves per-book pages (textbook.php?<code> lands on the home
+-- page) and no longer publishes a single-file complete book, so official_url
+-- points at chapter 1 in the PDF folder and download_url is left empty — the app
+-- opens NCERT's chapter PDFs instead.
+insert into public.ncert_books (class_id, subject, title, language, book_code, chapters, official_url, download_url, display_order)
 select c.id,
        b.subject,
        b.title,
        'English',
        b.code,
-       'https://ncert.nic.in/textbook.php?' || b.code || '=0-' || b.chapters,
-       'https://ncert.nic.in/textbook/pdf/' || b.code || 'dd.zip',
+       b.chapters,
+       'https://ncert.nic.in/textbook/pdf/' || b.code || '01.pdf',
+       null,
        row_number() over (partition by b.class_number order by b.subject, b.title)::smallint
 from book_seed b
 join public.ncert_classes c on c.class_number = b.class_number
 on conflict (class_id, book_code) do update
   set title = excluded.title,
       subject = excluded.subject,
+      chapters = excluded.chapters,
       official_url = excluded.official_url,
       download_url = excluded.download_url,
       display_order = excluded.display_order;

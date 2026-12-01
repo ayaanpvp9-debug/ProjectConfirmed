@@ -1276,15 +1276,82 @@
   transform: translateY(-1px);
 }
 
-/* The whole card opens the textbook: an invisible anchor stretches over it while
-   the visible buttons stay on top, so Download still downloads and the tab order
-   only ever stops on the real links. */
-.book-card__hit {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  border-radius: inherit;
-  cursor: pointer;
+.book-card__link {
+  color: inherit;
+  text-decoration: none;
+  transition: color 0.25s var(--ease-out);
+}
+
+.book-card__link:hover,
+.book-card__link:focus-visible {
+  color: var(--blue-soft);
+}
+
+.book-card__chapters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(30px, 1fr));
+  gap: 0.3rem;
+  margin-top: 0.1rem;
+  padding: 0.55rem 0 0.1rem 0.35rem;
+  border-top: 1px dashed var(--line);
+}
+
+.book-card__chapters[hidden] {
+  display: none;
+}
+
+.book-card__chapters .chapter-link {
+  grid-column: 1 / -1;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.15rem;
+  font-size: 11px;
+  color: var(--text-soft);
+  text-decoration: none;
+  transition: color 0.25s var(--ease-out);
+}
+
+.chapter-note {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin: 0.35rem 0 0;
+  font-size: 10.5px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.chapter-note svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--blue-soft);
+}
+
+.chapter-chip {
+  display: grid;
+  place-items: center;
+  min-height: 26px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--surface, rgba(255, 255, 255, 0.7));
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-soft);
+  text-decoration: none;
+  transition: border-color 0.2s var(--ease-out), color 0.2s var(--ease-out),
+    background 0.2s var(--ease-out);
+}
+
+.chapter-chip:hover,
+.chapter-chip:focus-visible,
+.book-card__chapters .chapter-link:hover,
+.book-card__chapters .chapter-link:focus-visible {
+  border-color: var(--blue);
+  color: var(--blue-soft);
+  background: rgba(56, 97, 232, 0.08);
+  outline: none;
 }
 
 .book-card__spine {
