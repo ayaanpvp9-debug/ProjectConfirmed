@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#f6f7fb" />
+    <meta
+      name="description"
+      content="Ayaan Academia — a cinematic student workspace for homework, study planning, NCERT textbooks and server-graded mock tests."
+    />
+    <title>Ayaan Academia — Student Workspace</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <!--
+      Extra faces for the hero accent line only. They are subset to the eighteen
+      characters of that one phrase ("in one calm place."), so five whole families
+      cost a few kilobytes instead of a few hundred. Nothing else on the site
+      uses them; if a family ever fails to load, the CSS stacks fall back to
+      Georgia / a script face and the line still changes voice.
+    -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&family=Cormorant+Garamond:ital,wght@1,400&family=DM+Serif+Display&family=Playfair+Display:ital,wght@1,700&family=Space+Grotesk:wght@500&display=swap&text=in%20one%20calm%20place."
+      rel="stylesheet"
+    />
+
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%233f6bf0'/%3E%3Cstop offset='1' stop-color='%237a3ff0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23f6f7fb'/%3E%3Cpath d='M32 14 50 50H41.5L32 29.5 22.5 50H14Z' fill='url(%23g)'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <!-- permanent atmosphere layers -->
+    <div class="app-bg" aria-hidden="true">
+      <span class="aurora aurora--blue"></span>
+      <span class="aurora aurora--violet"></span>
+      <span class="aurora aurora--cyan"></span>
+      <span class="app-grid"></span>
+      <span class="app-noise"></span>
+      <span class="app-vignette"></span>
+    </div>
+
+    <main id="app" class="app-root"></main>
+
+    <div id="modal-root"></div>
+    <div id="toast-root" class="toast-stack" role="status" aria-live="polite"></div>
+
+    <noscript>
+      <div style="position: relative; z-index: 5; padding: 4rem; color: #0e1729; font-family: sans-serif">
+        Ayaan Academia needs JavaScript enabled to run.
+      </div>
+    </noscript>
+
+    <script type="module" src="/src/main.js"></script>
+
+    <!--
+      Watchdog. Everything on this site is drawn by JavaScript, so if the bundle
+      never runs (a stale cached index.html after a deploy, a blocked script, no
+      network) the page would be completely white with no clue why. If the app
+      hasn't announced itself after 8 seconds, say so and offer a reload instead.
+    -->
+    <script>
+      setTimeout(function () {
+        if (window.__academiaBooted) return;
+        var root = document.getElementById("app");
+        if (!root || root.childElementCount > 0) return;
+        root.setAttribute("aria-busy", "false");
+        root.innerHTML =
+          '<div style="min-height:100vh;display:flex;flex-direction:column;align-items:center;' +
+          'justify-content:center;gap:14px;padding:32px;text-align:center;font-family:system-ui,sans-serif;color:#0e1729">' +
+          '<p style="margin:0;font-size:20px;font-weight:600">The app didn\u2019t load</p>' +
+          '<p style="margin:0;max-width:34ch;font-size:14px;line-height:1.6;color:#5b6780">' +
+          "Your browser may still be holding an older copy of this page after an update." +
+          "</p>" +
+          '<button type="button" onclick="location.reload(true)" style="margin-top:6px;padding:10px 18px;' +
+          'border:0;border-radius:12px;background:#3861e8;color:#fff;font-size:14px;font-weight:600;cursor:pointer">' +
+          "Reload" +
+          "</button>" +
+          '<p style="margin:6px 0 0;font-size:12px;color:#667086">Still blank? Press Ctrl+Shift+R (hard reload).</p>' +
+          "</div>";
+      }, 8000);
+    </script>
+  </body>
+</html>
