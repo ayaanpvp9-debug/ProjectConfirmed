@@ -219,7 +219,9 @@
 }
 
 .hero__title {
-  max-width: 19ch;
+  /* No ch cap: every face in the rotation must fit the longest line on one line,
+     or the headline would re-wrap and the page would jump twice a second. */
+  max-width: 100%;
   margin: 0;
   font-family: var(--font-display);
   font-weight: 500;
@@ -233,9 +235,17 @@
 .hero__line {
   display: block;
   overflow: hidden;
-  /* Room for the italic serif's descenders (the "p" in "place") — the mask that
-     the reveal slides out of would otherwise nibble the tail off. */
-  padding-block: 0.04em 0.14em;
+  /* Room for the italic faces' descenders and overhang (the "p" in "place", the
+     "Y" in "Your") — the mask that the reveal slides out of would otherwise
+     nibble the tail off. */
+  padding: 0.05em 0.08em 0.16em;
+}
+
+@media (min-width: 721px) {
+  /* Each line is one line, whatever typeface is in the chair. */
+  .hero__line {
+    white-space: nowrap;
+  }
 }
 
 .hero__accent {
@@ -261,67 +271,84 @@
   }
 }
 
-/* The accent line cycles typefaces; each face is a different voice, not a
-   different gradient — the clipped gradient travels with it. */
-.hero__accent[data-face="display"] {
+/* Both lines of the headline share one rotation: the same face is set on
+   [data-hero-line] and [data-hero-accent] on every tick, so the whole sentence
+   is re-written in one voice. Only family, slant, weight and tracking change —
+   never size — so the line boxes keep their height. */
+.hero__title [data-face="serif"] {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+}
+
+.hero__title [data-face="display"] {
   font-family: var(--font-display);
   font-style: normal;
   font-weight: 600;
-  letter-spacing: -0.055em;
+  letter-spacing: -0.05em;
 }
 
-.hero__accent[data-face="mono"] {
+.hero__title [data-face="mono"] {
   font-family: var(--font-mono);
   font-style: normal;
   font-weight: 500;
-  /* Width-only difference: the face must never change the line box height, or
-     the lede and the buttons below it would bounce ten times a second. */
-  letter-spacing: -0.09em;
+  letter-spacing: -0.085em;
 }
 
-.hero__accent[data-face="light"] {
+.hero__title [data-face="light"] {
   font-family: var(--font-body);
   font-style: normal;
   font-weight: 300;
   letter-spacing: -0.045em;
 }
 
-/* Five more voices, loaded as a tiny subset in index.html. Only the family,
-   slant, weight and tracking change between faces — never the size — so the
-   line box stays the same height while the words flicker. */
-.hero__accent[data-face="playfair"] {
+/* Five more voices, loaded as a tiny subset in index.html. */
+.hero__title [data-face="playfair"] {
   font-family: "Playfair Display", Georgia, "Times New Roman", serif;
   font-style: italic;
   font-weight: 700;
-  letter-spacing: -0.03em;
+  letter-spacing: -0.035em;
 }
 
-.hero__accent[data-face="dm"] {
+.hero__title [data-face="dm"] {
   font-family: "DM Serif Display", Georgia, "Times New Roman", serif;
   font-style: normal;
   font-weight: 400;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
 }
 
-.hero__accent[data-face="hand"] {
+.hero__title [data-face="hand"] {
   font-family: "Caveat", "Segoe Script", "Bradley Hand", cursive;
   font-style: normal;
   font-weight: 700;
-  letter-spacing: 0.01em;
+  letter-spacing: -0.005em;
 }
 
-.hero__accent[data-face="grotesk"] {
+.hero__title [data-face="grotesk"] {
   font-family: "Space Grotesk", var(--font-display);
   font-style: normal;
   font-weight: 500;
-  letter-spacing: -0.05em;
+  letter-spacing: -0.055em;
 }
 
-.hero__accent[data-face="garamond"] {
+.hero__title [data-face="garamond"] {
   font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
   font-style: italic;
   font-weight: 400;
-  letter-spacing: -0.005em;
+  letter-spacing: -0.015em;
+}
+
+@media (max-width: 720px) {
+  /* On a phone the first line has to wrap, and a wide face would turn two lines
+     into three; there the long line keeps its display face and only the accent
+     keeps changing voice. */
+  .hero__title [data-hero-line][data-face] {
+    font-family: inherit;
+    font-style: normal;
+    font-weight: inherit;
+    letter-spacing: -0.042em;
+  }
 }
 
 @keyframes accent-drift {
@@ -829,16 +856,31 @@
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
 }
 
+/* A conveyor belt: four identical sets, each carrying its own trailing space, so
+   a shift of exactly half the track is one seamless cycle — no measuring, and
+   nothing to break when the fonts load or the window resizes. */
 .marquee__track {
   display: flex;
   width: max-content;
-  gap: 2.6rem;
+  gap: 0;
+  animation: marquee-drift 26s linear infinite;
+  will-change: transform;
 }
 
 .marquee__set {
   display: flex;
   gap: 2.6rem;
   align-items: center;
+  padding-inline-end: 2.6rem;
+}
+
+@keyframes marquee-drift {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
 }
 
 .marquee__item {

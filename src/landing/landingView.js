@@ -676,11 +676,14 @@ function setupCarousel(carousel) {
  * through 0 opacity for the swap so the re-centring is never seen as a jump.
  */
 function setupAccentCycle(page) {
-  const target = page.querySelector("[data-hero-accent]");
-  if (!target) return () => {};
+  // Both lines of the headline change voice together, so the sentence reads as
+  // one thing being re-written rather than two things flickering out of step.
+  const targets = [
+    page.querySelector("[data-hero-line]"),
+    page.querySelector("[data-hero-accent]"),
+  ].filter(Boolean);
+  if (!targets.length) return () => {};
 
-  // A flicker, not a fade: the line keeps re-setting itself in a new voice while
-  // the gradient stays put. Nine typefaces, two changes a second.
   const faces = [
     "serif",
     "display",
@@ -704,10 +707,12 @@ function setupAccentCycle(page) {
     let next = current;
     while (next === current) next = Math.floor(Math.random() * faces.length);
     current = next;
-    target.dataset.face = faces[next];
+    targets.forEach((target) => {
+      target.dataset.face = faces[next];
+    });
   };
 
-  // Let the hero intro settle before the line starts flickering.
+  // Let the hero intro settle before the line starts changing.
   starter = window.setTimeout(() => {
     ticker = window.setInterval(swap, SWAP_MS);
   }, 2200);
@@ -716,7 +721,9 @@ function setupAccentCycle(page) {
     alive = false;
     window.clearTimeout(starter);
     window.clearInterval(ticker);
-    delete target.dataset.face;
+    targets.forEach((target) => {
+      delete target.dataset.face;
+    });
   };
 }
 
@@ -1025,7 +1032,7 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
 
         <div class="marquee" aria-hidden="true">
           <div class="marquee__track" data-marquee>
-            ${[0, 1]
+            ${[0, 1, 2, 3]
               .map(
                 () => `
               <span class="marquee__set">
@@ -1699,16 +1706,8 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
     cleanups.push(() => barObserver?.disconnect());
   }
 
-  // Marquee: a slow, seamless drift of the subjects actually covered.
-  if (!reduced) {
-    const track = page.querySelector("[data-marquee]");
-    if (track) {
-      const width = track.scrollWidth / 2;
-      tweens.push(
-        gsap.to(track, { x: -width, duration: 26, repeat: -1, ease: "none", modifiers: { x: (x) => `${x % width}px` } }),
-      );
-    }
-  }
+  // The subjects marquee is a pure CSS belt (.marquee__track) — nothing to
+  // measure, nothing to kill, and it can never stall on a zero-width reading.
 
   /* Section-by-section entrances — different move for each band so scrolling
      never feels like one repeated animation. */

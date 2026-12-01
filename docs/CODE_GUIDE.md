@@ -359,7 +359,7 @@ timing/easing can be changed in one file.
 grid of feature cards.
 
 **Data (plain arrays at the top of the file)**
-- `SUBJECTS` — the seven subjects, used by the drifting marquee strip.
+- `SUBJECTS` — the seven subjects, repeated into the four set copy the CSS conveyor belt scrolls.
 - `FEATURE_ROWS` — five features (mock tests, homework, planner, progress, notebooks) with a kicker,
   long description and three proof points each.
 - `STEPS` — login → study → track. `REASONS` — the four "why it is built this way" arguments.
@@ -368,7 +368,7 @@ grid of feature cards.
   photos in the "why" collage.
 
 **Structure** (inside `renderLanding(root, { signedIn, onGetStarted, onSignIn, onCreateAccount })`):
-`nav → hero (+ working dashboard mock) → subject marquee → story → five feature rows → product tour →
+`nav → hero (+ working dashboard mock) → subject conveyor belt → story → five feature rows → product tour →
 notebook studio → carousel → how it works → reasons → closing band → footer`.
 
 - `dashboardMock()` builds the hero product shot in markup: rail, greeting, three stat tiles, a
