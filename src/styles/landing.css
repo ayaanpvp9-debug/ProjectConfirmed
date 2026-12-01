@@ -194,18 +194,41 @@
 .hero__line {
   display: block;
   overflow: hidden;
-  padding-block: 0.06em;
+  /* Room for the italic serif's descenders (the "p" in "place") — the mask that
+     the reveal slides out of would otherwise nibble the tail off. */
+  padding-block: 0.04em 0.14em;
 }
 
 .hero__accent {
+  display: inline-block;
   font-family: var(--serif);
   font-style: italic;
   font-weight: 400;
   letter-spacing: -0.02em;
-  background: linear-gradient(96deg, var(--blue) 6%, #5b4de0 52%, var(--violet) 92%);
+  /* Fallback colour: if the gradient clip is unavailable the line still reads. */
+  color: var(--blue);
+  background-image: linear-gradient(96deg, var(--blue) 4%, #5b4de0 48%, var(--violet) 96%);
+  background-size: 160% 100%;
+  background-position: 0% 50%;
   -webkit-background-clip: text;
   background-clip: text;
-  color: transparent;
+  animation: accent-drift 18s ease-in-out infinite;
+}
+
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .hero__accent {
+    -webkit-text-fill-color: transparent;
+  }
+}
+
+@keyframes accent-drift {
+  0%,
+  100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
 }
 
 .hero__lede {

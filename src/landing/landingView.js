@@ -863,7 +863,7 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
           <span class="eyebrow hero__eyebrow" data-hero-fade>For school students · Class 1–12</span>
           <h1 class="hero__title" id="hero-title">
             <span class="hero__line"><span data-hero-line>Your whole school year,</span></span>
-            <span class="hero__line"><span class="hero__accent" data-hero-line>in one calm place.</span></span>
+            <span class="hero__line"><span class="hero__accent" data-hero-accent>in one calm place.</span></span>
           </h1>
           <p class="hero__lede" data-hero-fade>
             Homework, the week's plan, NCERT chapters and five-subject mock tests — plus a notebook
@@ -1449,6 +1449,19 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
       revealChars(line, { delay: 0.16 + index * 0.1, stagger: 0.013, duration: 0.95 });
     });
 
+    // The accent line is painted with `background-clip: text`. Splitting it into
+    // per-character spans would break that clip (every character paints in its
+    // own layer with a transparent fill), so it slides up as one line instead.
+    const accentLine = page.querySelector("[data-hero-accent]");
+    if (accentLine) {
+      tl.fromTo(
+        accentLine,
+        { yPercent: 112, opacity: 0 },
+        { yPercent: 0, opacity: 1, duration: 1.15, ease: "expo.out" },
+        0.44,
+      );
+    }
+
     tl.fromTo(
       page.querySelectorAll("[data-hero-fade]"),
       { opacity: 0, y: 18 },
@@ -1478,8 +1491,8 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
     );
   } else {
     gsap.set(
-      page.querySelectorAll("[data-nav], [data-hero-fade], .mock, [data-hero-float], .hero__caption"),
-      { opacity: 1, y: 0, scale: 1, rotateX: 0 },
+      page.querySelectorAll("[data-nav], [data-hero-fade], .mock, [data-hero-float], .hero__caption, [data-hero-accent]"),
+      { opacity: 1, y: 0, yPercent: 0, scale: 1, rotateX: 0 },
     );
   }
 
