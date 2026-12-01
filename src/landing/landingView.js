@@ -679,40 +679,34 @@ function setupAccentCycle(page) {
   const target = page.querySelector("[data-hero-accent]");
   if (!target) return () => {};
 
-  const faces = ["serif", "display", "mono", "light"];
-  let index = 0;
+  // A flicker, not a fade: the face changes ten times a second, so the line
+  // keeps re-setting itself in a new voice while the gradient stays put.
+  const faces = ["serif", "display", "mono", "light", "serif", "mono"];
+  const SWAP_MS = 100;
+
+  let current = -1;
   let ticker = 0;
   let starter = 0;
-  let tween = null;
   let alive = true;
 
   const swap = () => {
-    if (!alive) return;
-    index = (index + 1) % faces.length;
-    tween?.kill();
-    tween = gsap.to(target, {
-      opacity: 0,
-      duration: 0.28,
-      ease: "power2.in",
-      onComplete: () => {
-        if (!alive) return;
-        target.dataset.face = faces[index];
-        tween = gsap.to(target, { opacity: 1, duration: 0.55, ease: "power2.out" });
-      },
-    });
+    if (!alive || document.hidden) return;
+    let next = current;
+    while (next === current) next = Math.floor(Math.random() * faces.length);
+    current = next;
+    target.dataset.face = faces[next];
   };
 
-  // Let the hero intro finish before the first swap.
+  // Let the hero intro settle before the line starts flickering.
   starter = window.setTimeout(() => {
-    ticker = window.setInterval(swap, 3400);
-  }, 2600);
+    ticker = window.setInterval(swap, SWAP_MS);
+  }, 2200);
 
   return () => {
     alive = false;
     window.clearTimeout(starter);
     window.clearInterval(ticker);
-    tween?.kill();
-    gsap.set(target, { opacity: 1 });
+    delete target.dataset.face;
   };
 }
 
