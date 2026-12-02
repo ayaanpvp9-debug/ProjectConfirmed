@@ -315,42 +315,6 @@ const SKETCHES = [
   { id: "calculator", side: "right", at: "15%", top: "86%", size: 34, rot: 8 },
 ];
 
-/**
- * The headline is written once per typeface and the copies are stacked in the
- * same grid cell, so changing voice is only a visibility toggle: no text is
- * re-shaped, nothing reflows, and the page cannot jitter while it happens.
- * The hidden copies are `visibility: hidden`, which also keeps them out of the
- * accessibility tree — exactly one copy of the heading is ever announced.
- */
-const HERO_FACES = [
-  "display",
-  "serif",
-  "mono",
-  "light",
-  "playfair",
-  "dm",
-  "hand",
-  "grotesk",
-  "garamond",
-];
-
-const heroLine = ({ text, base, accent = false }) => {
-  const copies = HERO_FACES.map((face) => {
-    const isBase = face === base;
-    const classes = ["hero__face", accent ? "hero__accent" : "", isBase ? "is-on" : ""]
-      .filter(Boolean)
-      .join(" ");
-    const marker = isBase
-      ? accent
-        ? " data-hero-accent data-hero-base"
-        : " data-hero-line data-hero-base"
-      : "";
-    return `<span class="${classes}" data-hero-face="${face}"${marker}>${text}</span>`;
-  }).join("");
-
-  return `<span class="hero__line hero__line--stack">${copies}</span>`;
-};
-
 const heroSketches = () => `
   <span class="hero__sketches" aria-hidden="true">
     ${SKETCHES.map(
@@ -711,50 +675,6 @@ function setupCarousel(carousel) {
  * in, then the display face, the mono and a light grotesque. It crossfades
  * through 0 opacity for the swap so the re-centring is never seen as a jump.
  */
-function setupAccentCycle(page) {
-  // Every face is already on the page, stacked in the same grid cell. Switching
-  // is a class toggle on two short spans — no re-shaping, no reflow, no jank.
-  const faces = Array.from(page.querySelectorAll("[data-hero-face]"));
-  if (faces.length < 2) return () => {};
-
-  const names = HERO_FACES;
-  const SWAP_MS = 500;
-
-  let current = -1;
-  let ticker = 0;
-  let starter = 0;
-  let alive = true;
-
-  const paint = (name) => {
-    faces.forEach((face) => {
-      const on = face.dataset.heroFace === name;
-      if (face.classList.contains("is-on") !== on) face.classList.toggle("is-on", on);
-    });
-  };
-
-  const swap = () => {
-    if (!alive || document.hidden) return;
-    let next = current;
-    while (next === current) next = Math.floor(Math.random() * names.length);
-    current = next;
-    paint(names[current]);
-  };
-
-  // Let the hero intro settle before the line starts changing.
-  starter = window.setTimeout(() => {
-    ticker = window.setInterval(swap, SWAP_MS);
-  }, 2200);
-
-  return () => {
-    alive = false;
-    window.clearTimeout(starter);
-    window.clearInterval(ticker);
-    faces.forEach((face) => {
-      face.classList.toggle("is-on", face.hasAttribute("data-hero-base"));
-    });
-  };
-}
-
 /** Product tour: three tabs, each with a control that actually does something. */
 function setupTour(page) {
   const tabs = Array.from(page.querySelectorAll("[data-tour-tab]"));
@@ -1023,8 +943,8 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
           ${heroSketches()}
           <span class="eyebrow hero__eyebrow" data-hero-fade>For school students · Class 1–12</span>
           <h1 class="hero__title" id="hero-title">
-            ${heroLine({ text: "Your whole school year,", base: "display" })}
-            ${heroLine({ text: "in one calm place.", base: "serif", accent: true })}
+            <span class="hero__line"><span data-hero-line>Your whole school year,</span></span>
+            <span class="hero__line"><span class="hero__accent" data-hero-accent>in one calm place.</span></span>
           </h1>
           <p class="hero__lede" data-hero-fade>
             Homework, the week's plan, NCERT chapters and five-subject mock tests — plus a notebook
@@ -1620,7 +1540,6 @@ export function renderLanding(root, { signedIn = false, onGetStarted, onSignIn, 
     setupQuiz(page),
     setupPlanner(page),
     setupStudio(page),
-    setupAccentCycle(page),
   );
 
   /* ----------------------------------------------------------- animation */

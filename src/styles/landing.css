@@ -222,9 +222,7 @@
 }
 
 .hero__title {
-  /* No ch cap: every face in the rotation must fit the longest line on one line,
-     or the headline would re-wrap and the page would jump twice a second. */
-  max-width: 100%;
+  max-width: 19ch;
   margin: 0;
   font-family: var(--font-display);
   font-weight: 500;
@@ -238,17 +236,9 @@
 .hero__line {
   display: block;
   overflow: hidden;
-  /* Room for the italic faces' descenders and overhang (the "p" in "place", the
-     "Y" in "Your") — the mask that the reveal slides out of would otherwise
-     nibble the tail off. */
-  padding: 0.05em 0.08em 0.16em;
-}
-
-@media (min-width: 721px) {
-  /* Each line is one line, whatever typeface is in the chair. */
-  .hero__line {
-    white-space: nowrap;
-  }
+  /* Room for the italic serif's descenders (the "p" in "place") — the mask that
+     the reveal slides out of would otherwise nibble the tail off. */
+  padding-block: 0.04em 0.14em;
 }
 
 .hero__accent {
@@ -272,87 +262,6 @@
   .hero__accent {
     -webkit-text-fill-color: transparent;
   }
-}
-
-/* Every face of both headline lines is on the page at once, stacked in one grid
-   cell. Changing voice is then a visibility toggle — no text is re-shaped and
-   nothing reflows, which is what made an earlier version of this stutter. */
-.hero__line--stack {
-  display: grid;
-  justify-items: center;
-}
-
-.hero__face {
-  grid-area: 1 / 1;
-  visibility: hidden;
-}
-
-.hero__face.is-on {
-  visibility: visible;
-}
-
-.hero__title [data-hero-face="display"] {
-  font-family: var(--font-display);
-  font-style: normal;
-  font-weight: 500;
-  letter-spacing: -0.045em;
-}
-
-.hero__title [data-hero-face="serif"] {
-  font-family: var(--serif);
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.02em;
-}
-
-.hero__title [data-hero-face="mono"] {
-  font-family: var(--font-mono);
-  font-style: normal;
-  font-weight: 500;
-  letter-spacing: -0.085em;
-}
-
-.hero__title [data-hero-face="light"] {
-  font-family: var(--font-body);
-  font-style: normal;
-  font-weight: 300;
-  letter-spacing: -0.045em;
-}
-
-/* Five more voices, loaded as a tiny subset in index.html. */
-.hero__title [data-hero-face="playfair"] {
-  font-family: "Playfair Display", Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-weight: 700;
-  letter-spacing: -0.035em;
-}
-
-.hero__title [data-hero-face="dm"] {
-  font-family: "DM Serif Display", Georgia, "Times New Roman", serif;
-  font-style: normal;
-  font-weight: 400;
-  letter-spacing: -0.03em;
-}
-
-.hero__title [data-hero-face="hand"] {
-  font-family: "Caveat", "Segoe Script", "Bradley Hand", cursive;
-  font-style: normal;
-  font-weight: 700;
-  letter-spacing: -0.005em;
-}
-
-.hero__title [data-hero-face="grotesk"] {
-  font-family: "Space Grotesk", var(--font-display);
-  font-style: normal;
-  font-weight: 500;
-  letter-spacing: -0.055em;
-}
-
-.hero__title [data-hero-face="garamond"] {
-  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-  font-style: italic;
-  font-weight: 400;
-  letter-spacing: -0.015em;
 }
 
 @keyframes accent-drift {

@@ -382,8 +382,11 @@ five feature rows → product tour → notebook studio → how it works → reas
   eraser, paperclip, calculator, book, sparkle) as single-stroke SVG line art behind the copy; each
   drifts on its own GSAP loop and the layer is `aria-hidden` and hidden below 1200 px, where the
   headline fills the column.
-- `setupAccentCycle()` changes the typeface of the gradient line every 3.4 s (serif italic → display →
-  mono → light grotesque), crossfading through zero opacity so the re-centring is never a jump.
+- The headline keeps **one typeface**: Sora for "Your whole school year," and Instrument Serif
+  italic, gradient-clipped, for "in one calm place." Nothing re-sets it while you read, so the page
+  never re-shapes text or reflows the hero. The gradient line is animated as a single block (never
+  split into characters) and carries a solid colour fallback for when `background-clip: text` is
+  unavailable.
 
 **Interactive parts** — all of them really do something:
 - `setupTour()` — accessible tabs (click, ArrowLeft/Right, Home/End) that swap three panels with a
@@ -735,11 +738,10 @@ via CSS gradients), prose/table/task-list typography, save-pill states, the find
 dialogs. Imported by the view, so it only downloads when notebooks are opened.
 
 #### `landing.css` — the public page (≈3000 lines)
-Warm paper surfaces, nav, hero (stacked headline faces, dashboard mock, floating cards), the subject conveyor belt,
-the real-desk photograph band,
-story, feature rows and their product surfaces, the product tour, the notebook studio, the carousel,
-how-it-works, reasons + collage, the closing band and the footer — with breakpoints at 1080 / 960 / 720 /
-480 px.
+Warm paper surfaces, nav, hero (headline, gradient accent line, margin doodles, dashboard mock,
+floating cards), the subject conveyor belt, the real-desk photograph band, story, feature rows and
+their product surfaces, the product tour, the notebook studio, the carousel, how-it-works, reasons +
+collage, the closing band and the footer — with breakpoints at 1080 / 960 / 720 / 480 px.
 
 **Motion classes** used by GSAP: `.word` / `.char` spans from `splitChars`, `html[data-motion="full"]`,
 and `[data-reveal]` targets.
