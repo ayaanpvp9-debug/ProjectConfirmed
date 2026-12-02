@@ -222,7 +222,7 @@ export async function render(root, ctx) {
             const tier = percentage >= 70 ? "high" : percentage >= 40 ? "mid" : "low";
             return `
             <div class="row-item">
-              <span class="row-item__dot" style="background:${percentage >= 70 ? "#0b7a5a" : percentage >= 40 ? "#b45309" : "#c22f72"}"></span>
+              <span class="row-item__dot" style="background:${percentage >= 70 ? "#7bf1c5" : percentage >= 40 ? "#ffc06a" : "#ff7ab8"}"></span>
               <span class="row-item__main">
                 <span class="row-item__title">${esc(test?.title ?? "Mock test")}</span>
                 <span class="row-item__meta">${esc(test?.mock_subjects?.name ?? "")} · ${esc(fmtDate(attempt.completed_at ?? attempt.started_at))}</span>

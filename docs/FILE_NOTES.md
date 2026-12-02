@@ -144,7 +144,7 @@ returns a cleanup function. That contract is what lets the router swap screens s
 - **`base.css`** — the design foundation: all the **tokens** (surfaces, text, brand colours, lines,
   shadows, radii, easing), reset/typography, the background atmosphere, and the shared components
   (buttons, inputs, badges, toasts, modals, skeletons, scrollbars). Because almost everything reads
-  from tokens, switching the whole site to a light theme was mostly a token swap.
+  from tokens, which is why the site can be switched between the midnight and daylight palettes as a mostly token-level change.
 - **`auth.css`** — the login/registration screen: card, tabs, field states, strength meter, success panel.
 - **`shell.css`** — the workspace frame: sidebar (expanded / compact / mobile drawer), sliding nav pill,
   topbar, popovers, profile card, mobile bottom nav.

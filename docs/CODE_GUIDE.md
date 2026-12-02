@@ -738,7 +738,7 @@ via CSS gradients), prose/table/task-list typography, save-pill states, the find
 dialogs. Imported by the view, so it only downloads when notebooks are opened.
 
 #### `landing.css` — the public page (≈3000 lines)
-Warm paper surfaces, nav, hero (headline, gradient accent line, margin doodles, dashboard mock,
+Midnight surfaces, nav, hero (headline, gradient accent line, margin doodles, dashboard mock,
 floating cards), the subject conveyor belt, the real-desk photograph band, story, feature rows and
 their product surfaces, the product tour, the notebook studio, the carousel, how-it-works, reasons +
 collage, the closing band and the footer — with breakpoints at 1080 / 960 / 720 / 480 px.

@@ -95,16 +95,16 @@ function injectSvgDefs() {
       <defs>
         <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stop-color="#3861e8"/>
-          <stop offset="0.55" stop-color="#6b52e8"/>
+          <stop offset="0.55" stop-color="#9fb8ff"/>
           <stop offset="1" stop-color="#8a5cf0"/>
         </linearGradient>
         <linearGradient id="mintGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stop-color="#0b7a5a"/>
-          <stop offset="1" stop-color="#0f766e"/>
+          <stop offset="0" stop-color="#7bf1c5"/>
+          <stop offset="1" stop-color="#46e0d0"/>
         </linearGradient>
         <linearGradient id="amberGrad" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stop-color="#d97706"/>
-          <stop offset="1" stop-color="#b45309"/>
+          <stop offset="1" stop-color="#ffc06a"/>
         </linearGradient>
         <linearGradient id="barGrad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stop-color="rgba(56,97,232,0.95)"/>

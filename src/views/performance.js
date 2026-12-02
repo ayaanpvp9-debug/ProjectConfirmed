@@ -249,8 +249,8 @@ export async function render(root, ctx) {
               tension: 0.38,
               fill: true,
               backgroundColor: (context) =>
-                verticalGradient(context, "rgba(56,97,232,0.26)", "rgba(56,97,232,0)"),
-              pointBackgroundColor: "#ffffff",
+                verticalGradient(context, "rgba(56,97,232,0.26)", "rgba(120,150,255,0)"),
+              pointBackgroundColor: "#090b16",
               pointBorderColor: CHART_COLORS.blueSoft,
               pointBorderWidth: 2,
             },
@@ -294,7 +294,7 @@ export async function render(root, ctx) {
           responsive: true,
           indexAxis: "y",
           scales: {
-            x: { beginAtZero: true, max: 100, grid: { color: "rgba(15,23,42,0.06)" }, border: { display: false }, ticks: { callback: (v) => `${v}%` } },
+            x: { beginAtZero: true, max: 100, grid: { color: "rgba(255,255,255,0.05)" }, border: { display: false }, ticks: { callback: (v) => `${v}%` } },
             y: { grid: { display: false }, border: { display: false } },
           },
           plugins: { tooltip: { callbacks: { label: (item) => `${item.parsed.x}% average` } } },
